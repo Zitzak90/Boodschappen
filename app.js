@@ -42,6 +42,31 @@ function maakKnop(tekst, actie) {
   return knop;
 }
 
+// Huismerken herkennen aan het begin van de productnaam.
+// Aldi verkoopt vooral eigen merken met allerlei namen, daar filteren we niet.
+const HUISMERK = {
+  "Albert Heijn": /^ah\b/i,
+  "Jumbo": /^jumbo\b/i,
+  "DekaMarkt": /^(1 de beste|g['’]?woon|deka)/i
+};
+const vinkje = document.getElementById("huismerk");
+try {
+  vinkje.checked = localStorage.getItem("alleenHuismerk") === "ja";
+} catch (fout) { /* dan staat het vinkje uit */ }
+
+vinkje.onchange = function () {
+  try {
+    localStorage.setItem("alleenHuismerk", vinkje.checked ? "ja" : "nee");
+  } catch (fout) { /* niet erg */ }
+  tonen();
+};
+
+// Mag dit product getoond worden? rij = [winkel, naam, ...]
+function magMee(rij) {
+  const patroon = HUISMERK[rij[0]];
+  return !vinkje.checked || !patroon || patroon.test(rij[1]);
+}
+
 const openProducten = new Set(); // welke regels staan opengeklapt
 
 // De korte tekst rechts op een dichtgeklapte regel
@@ -61,10 +86,10 @@ function maakKeuzes(product, klaar) {
 
   WINKELS.forEach(function (winkel) {
     const alle = VOORBEELDPRODUCTEN.filter(
-      p => p[0] === winkel && woorden.every(w => p[1].toLowerCase().includes(w))
+      p => p[0] === winkel && magMee(p) && woorden.every(w => p[1].toLowerCase().includes(w))
     ).sort((a, b) => a[1].length - b[1].length); // kortste namen eerst
     const gevonden = alle.slice(0, 60);
-    const eerder = VOORBEELDPRODUCTEN.find(p => p[0] === winkel && p[1] === keuzes[zoekterm]?.[winkel]);
+    const eerder = VOORBEELDPRODUCTEN.find(p => p[0] === winkel && magMee(p) && p[1] === keuzes[zoekterm]?.[winkel]);
     if (eerder && !gevonden.includes(eerder)) gevonden.unshift(eerder);
     const label = document.createElement("label");
     label.textContent = winkel;

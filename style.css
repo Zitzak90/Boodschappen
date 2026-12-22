@@ -42,3 +42,5 @@ details[open] summary::before { content: "▾"; }
 summary span { flex: 1; }
 .keuzes small { display: block; }
 .knoppen { display: flex; gap: .5rem; padding: .75rem 0; }
+.vinkje { display: flex; gap: .5rem; align-items: center; margin: 1rem 0; }
+.vinkje input { width: auto; }

@@ -3,7 +3,7 @@
 function gekozenProduct(product, winkel) {
   const naam = keuzes[product.naam.toLowerCase()]?.[winkel];
   const rij = VOORBEELDPRODUCTEN.find(p => p[0] === winkel && p[1] === naam);
-  if (!rij) return null;
+  if (!rij || !magMee(rij)) return null;
   const [, , prijs, hoeveelheid, eenheid] = rij;
   return {
     winkel, naam, hoeveelheid, eenheid,
