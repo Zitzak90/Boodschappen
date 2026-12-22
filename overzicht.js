@@ -8,7 +8,7 @@ function gekozenProduct(product, winkel) {
   return {
     winkel, naam, hoeveelheid, eenheid,
     aantal: product.aantal,
-    stukprijs: prijs / hoeveelheid,
+    stukprijs: hoeveelheid ? prijs / hoeveelheid : null,
     centen: Math.round(prijs * 100) * Number(product.aantal)
   };
 }
@@ -51,14 +51,14 @@ function maakBon(titel, regels, centen, meldingen) {
   regels.forEach(function (k) {
     const rij = maak("div", "rij");
     rij.append(maak("span", "", k.aantal + " × " + k.naam), maak("span", "bedrag", euro(k.centen / 100)));
-    bon.append(rij, maak("small", "", k.hoeveelheid + " " + k.eenheid + " per verpakking, " +
-      euro(k.stukprijs) + " per " + k.eenheid));
+    bon.append(rij, maak("small", "", k.eenheid ? k.hoeveelheid + " " + k.eenheid + " per verpakking, " +
+      euro(k.stukprijs) + " per " + k.eenheid : "Maat onbekend"));
   });
   const totaal = maak("div", "rij totaal");
   totaal.append(maak("span", "", "Totaal"), maak("span", "bedrag", euro(centen / 100)));
   bon.append(totaal);
   meldingen.forEach(tekst => bon.append(maak("p", "melding", tekst)));
-  bon.append(maak("small", "voet", "Voorbeeldprijzen, niet opgehaald"));
+  bon.append(maak("small", "voet", bronTekst(titel)));
   return bon;
 }
 

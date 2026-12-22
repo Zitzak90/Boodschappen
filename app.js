@@ -57,12 +57,15 @@ function maakKeuzes(product, klaar) {
   const blok = document.createElement("div");
   blok.className = "keuzes";
   const zoekterm = product.naam.toLowerCase();
-  const woorden = zoekterm.split(/\s+/);
+  const woorden = (zoekterm + " " + (product.merk || "").toLowerCase()).trim().split(/\s+/);
 
   WINKELS.forEach(function (winkel) {
-    const gevonden = VOORBEELDPRODUCTEN.filter(
+    const alle = VOORBEELDPRODUCTEN.filter(
       p => p[0] === winkel && woorden.every(w => p[1].toLowerCase().includes(w))
-    );
+    ).sort((a, b) => a[1].length - b[1].length); // kortste namen eerst
+    const gevonden = alle.slice(0, 60);
+    const eerder = VOORBEELDPRODUCTEN.find(p => p[0] === winkel && p[1] === keuzes[zoekterm]?.[winkel]);
+    if (eerder && !gevonden.includes(eerder)) gevonden.unshift(eerder);
     const label = document.createElement("label");
     label.textContent = winkel;
 
@@ -75,13 +78,14 @@ function maakKeuzes(product, klaar) {
       const prijsRegel = document.createElement("small");
       menu.add(new Option("Kies een product", ""));
       gevonden.forEach(function ([, naam, prijs, hoeveelheid, eenheid]) {
-        menu.add(new Option(euro(prijs) + " · " + naam + ", " + hoeveelheid + " " + eenheid, naam));
+        menu.add(new Option(euro(prijs) + " · " + naam, naam));
       });
       menu.value = keuzes[zoekterm]?.[winkel] || "";
 
       function toonPrijs() {
         const k = gekozenProduct(product, winkel);
-        prijsRegel.textContent = k ? euro(k.stukprijs) + " per " + k.eenheid + " (voorbeeld)" : "";
+        prijsRegel.textContent = (k ? (k.eenheid ? euro(k.stukprijs) + " per " + k.eenheid : "Prijs per eenheid onbekend") + ". " + bronTekst(winkel) : "") +
+          (alle.length > 60 ? " (60 van " + alle.length + " treffers: vul een merk in)" : "");
       }
       toonPrijs();
 
