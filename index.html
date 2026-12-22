@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mijn boodschappen</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Mijn boodschappen</h1>
+    <p class="waarschuwing">Alle prijzen zijn verzonnen voorbeelden.</p>
+
+    <form id="formulier">
+      <label class="breed">Product <input id="naam" required placeholder="halfvolle melk"></label>
+      <label>Aantal <input id="aantal" type="number" min="1" step="1" value="1" required></label>
+      <label>Inhoud (mag leeg) <input id="inhoud" placeholder="1 liter"></label>
+      <label class="breed">Merk (mag leeg) <input id="merk"></label>
+      <button id="knop" class="breed">Toevoegen</button>
+    </form>
+
+    <p id="leeg">Je lijst is leeg. Voeg hierboven je eerste product toe.</p>
+    <ul id="lijst"></ul>
+    <section id="overzicht"></section>
+  </main>
+  <script src="voorbeelddata.js"></script>
+  <script src="overzicht.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

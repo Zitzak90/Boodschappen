@@ -1,0 +1,44 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 "Segoe UI", system-ui, sans-serif; background: #eef3ef; color: #17261d; }
+main { max-width: 32rem; margin: 0 auto; padding: 1rem; }
+h1 { font-size: 1.9rem; border-bottom: 6px solid #ffd43b; }
+form { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.breed { grid-column: 1 / -1; }
+label { font-size: .9rem; }
+input { display: block; width: 100%; font: inherit; font-size: 1rem; padding: .6rem; border: 1px solid #8a9c90; border-radius: 4px; }
+button { font: inherit; padding: .6rem 1rem; border: 0; border-radius: 4px; background: #1d5c3a; color: #fff; cursor: pointer; }
+ul { list-style: none; padding: 0; }
+li { display: flex; gap: .5rem; align-items: center; padding: .75rem 0; border-bottom: 1px solid #c5d2c9; }
+li span { flex: 1; }
+li button { background: transparent; color: #1d5c3a; border: 1px solid #1d5c3a; padding: .3rem .6rem; }
+li { flex-wrap: wrap; }
+.keuzes { width: 100%; }
+.keuzes label { display: block; margin-top: .4rem; }
+select { display: block; width: 100%; font: inherit; padding: .5rem; }
+.waarschuwing { background: #ffd43b; padding: .5rem; }
+
+/* Breed scherm: winkels naast elkaar */
+main { max-width: 72rem; }
+form { max-width: 32rem; }
+.keuzes { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0 .75rem; }
+
+/* Kassabonnen: op een smal scherm veeg je opzij */
+.bonnen { display: flex; gap: 1rem; overflow-x: auto; align-items: flex-start; padding-bottom: .5rem; }
+.bon { flex: 1 0 15rem; max-width: 22rem; background: #fff; font-family: Consolas, "Courier New", monospace; font-size: .9rem; padding: 1rem 1rem 1.5rem;
+  /* gekartelde onderrand */
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 95% 98.5%, 90% 100%, 85% 98.5%, 80% 100%, 75% 98.5%, 70% 100%, 65% 98.5%, 60% 100%, 55% 98.5%, 50% 100%, 45% 98.5%, 40% 100%, 35% 98.5%, 30% 100%, 25% 98.5%, 20% 100%, 15% 98.5%, 10% 100%, 5% 98.5%, 0 100%); }
+.bon h3 { margin: 0 0 .75rem; text-align: center; border-bottom: 2px dashed #999; padding-bottom: .5rem; }
+.rij { display: flex; justify-content: space-between; gap: .5rem; margin-top: .5rem; }
+.bedrag { white-space: nowrap; }
+.totaal { font-weight: bold; font-size: 1.1rem; border-top: 2px dashed #999; padding-top: .5rem; }
+.melding { background: #ffd43b; padding: .4rem; }
+.voet { display: block; text-align: center; margin-top: 1rem; }
+
+/* Inklapbare regels */
+li { display: block; padding: 0; }
+summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; padding: .75rem 0; cursor: pointer; }
+summary::before { content: "▸"; }
+details[open] summary::before { content: "▾"; }
+summary span { flex: 1; }
+.keuzes small { display: block; }
+.knoppen { display: flex; gap: .5rem; padding: .75rem 0; }
