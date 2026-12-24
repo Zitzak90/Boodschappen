@@ -44,3 +44,17 @@ summary span { flex: 1; }
 .knoppen { display: flex; gap: .5rem; padding: .75rem 0; }
 .vinkje { display: flex; gap: .5rem; align-items: center; margin: 1rem 0; }
 .vinkje input { width: auto; }
+
+/* Kiesscherm */
+.gekozen p { margin: .4rem 0; }
+.gekozen small { display: block; color: #4d6155; }
+dialog.kiezer { width: min(36rem, 100% - 1rem); height: 90dvh; border: 0; border-radius: 8px; padding: 0 1rem 1rem; }
+.kiezer::backdrop { background: rgba(0, 0, 0, .5); }
+.kop { display: flex; justify-content: space-between; align-items: center; }
+.tabs { display: flex; flex-wrap: wrap; gap: .25rem; margin-bottom: .5rem; }
+.tabs button { background: #eef3ef; color: #17261d; }
+.tabs button.actief { background: #1d5c3a; color: #fff; }
+.kiezer select { margin: .5rem 0; }
+.kaart { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; width: 100%; text-align: left; margin-top: .5rem; background: #fff; color: #17261d; border: 1px solid #c5d2c9; }
+.kaart small { grid-column: 1 / -1; }
+.kaart.actief { border: 3px solid #1d5c3a; background: #fff8d6; }

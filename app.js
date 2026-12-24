@@ -77,61 +77,6 @@ function samenvatting(product) {
   return gekozen.length + "/" + WINKELS.length + " gekozen · " + beste.winkel + " " + euro(beste.centen / 100);
 }
 
-// Maakt per winkel een keuzemenu; na een keuze wordt klaar() uitgevoerd
-function maakKeuzes(product, klaar) {
-  const blok = document.createElement("div");
-  blok.className = "keuzes";
-  const zoekterm = product.naam.toLowerCase();
-  const woorden = (zoekterm + " " + (product.merk || "").toLowerCase()).trim().split(/\s+/);
-
-  WINKELS.forEach(function (winkel) {
-    const alle = VOORBEELDPRODUCTEN.filter(
-      p => p[0] === winkel && magMee(p) && woorden.every(w => p[1].toLowerCase().includes(w))
-    ).sort((a, b) => a[1].length - b[1].length); // kortste namen eerst
-    const gevonden = alle.slice(0, 60);
-    const eerder = VOORBEELDPRODUCTEN.find(p => p[0] === winkel && magMee(p) && p[1] === keuzes[zoekterm]?.[winkel]);
-    if (eerder && !gevonden.includes(eerder)) gevonden.unshift(eerder);
-    const label = document.createElement("label");
-    label.textContent = winkel;
-
-    if (gevonden.length === 0) {
-      const melding = document.createElement("strong");
-      melding.textContent = " Niet gevonden";
-      label.append(melding);
-    } else {
-      const menu = document.createElement("select");
-      const prijsRegel = document.createElement("small");
-      menu.add(new Option("Kies een product", ""));
-      gevonden.forEach(function ([, naam, prijs, hoeveelheid, eenheid]) {
-        menu.add(new Option(euro(prijs) + " · " + naam, naam));
-      });
-      menu.value = keuzes[zoekterm]?.[winkel] || "";
-
-      function toonPrijs() {
-        const k = gekozenProduct(product, winkel);
-        prijsRegel.textContent = (k ? (k.eenheid ? euro(k.stukprijs) + " per " + k.eenheid : "Prijs per eenheid onbekend") + ". " + bronTekst(winkel) : "") +
-          (alle.length > 60 ? " (60 van " + alle.length + " treffers: vul een merk in)" : "");
-      }
-      toonPrijs();
-
-      menu.onchange = function () {
-        keuzes[zoekterm] = keuzes[zoekterm] || {};
-        keuzes[zoekterm][winkel] = menu.value;
-        try {
-          localStorage.setItem(KEUZE_SLEUTEL, JSON.stringify(keuzes));
-        } catch (fout) {
-          alert("Bewaren is niet gelukt.");
-        }
-        toonPrijs();
-        klaar();
-      };
-      label.append(menu, prijsRegel);
-    }
-    blok.append(label);
-  });
-  return blok;
-}
-
 function euro(bedrag) {
   return "€ " + bedrag.toFixed(2).replace(".", ",");
 }
