@@ -5,7 +5,7 @@ const formulier = document.getElementById("formulier");
 const lijstElement = document.getElementById("lijst");
 const velden = ["naam", "aantal", "inhoud", "merk"];
 
-const WINKELS = ["Albert Heijn", "Jumbo", "Aldi", "DekaMarkt"];
+const WINKELS = ["Albert Heijn", "Jumbo", "DekaMarkt"];
 const KEUZE_SLEUTEL = "productkeuzes";
 
 let lijst = laden();
@@ -43,7 +43,6 @@ function maakKnop(tekst, actie) {
 }
 
 // Huismerken herkennen aan het begin van de productnaam.
-// Aldi verkoopt vooral eigen merken met allerlei namen, daar filteren we niet.
 const HUISMERK = {
   "Albert Heijn": /^ah\b/i,
   "Jumbo": /^jumbo\b/i,

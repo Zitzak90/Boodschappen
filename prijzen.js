@@ -1,9 +1,9 @@
-// Haalt de prijzen van de vier winkels op uit de openbare dataset van Checkjebon
+// Haalt de prijzen van de winkels op uit de openbare dataset van Checkjebon
 const DATA_URL = "https://raw.githubusercontent.com/supermarkt/checkjebon/main/data/supermarkets.json";
 const DATUM_URL = "https://api.github.com/repos/supermarkt/checkjebon/commits?path=data/supermarkets.json&per_page=1";
 const bronnen = {}; // per winkel: waar komt de prijs vandaan
 // Zo heten de winkels in het databestand
-const CODES = { "Albert Heijn": "ah", "Jumbo": "jumbo", "Aldi": "aldi", "DekaMarkt": "dekamarkt" };
+const CODES = { "Albert Heijn": "ah", "Jumbo": "jumbo", "DekaMarkt": "dekamarkt" };
 
 // Maakt van een tekst als "500 g" of "4 x 250 ml" een hoeveelheid in kilo, liter of stuk
 function leesMaat(tekst) {
