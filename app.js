@@ -3,7 +3,6 @@ const SLEUTEL = "boodschappenlijst";
 
 const formulier = document.getElementById("formulier");
 const lijstElement = document.getElementById("lijst");
-const velden = ["naam", "aantal", "inhoud", "merk"];
 
 const WINKELS = ["Albert Heijn", "Jumbo", "DekaMarkt"];
 const KEUZE_SLEUTEL = "productkeuzes";
@@ -15,7 +14,6 @@ try {
 } catch (fout) {
   alert("De bewaarde keuzes konden niet worden gelezen.");
 }
-let wijzigNummer = null; // welk product je aan het wijzigen bent
 
 function laden() {
   try {
@@ -85,70 +83,65 @@ function tonen() {
   lijstElement.innerHTML = "";
   lijst.forEach(function (product, nummer) {
     const regel = document.createElement("li");
-    const uitklap = document.createElement("details");
-    const kop = document.createElement("summary");
-    const tekst = document.createElement("span");
-    const status = document.createElement("small");
-    tekst.textContent = [product.aantal + " × " + product.naam, product.inhoud, product.merk]
-      .filter(Boolean)
-      .join(", ");
-    status.textContent = samenvatting(product);
-    kop.append(tekst, status);
 
+    function verander(stap) {
+      product.aantal = Math.max(1, Number(product.aantal) + stap);
+      bewaren();
+      tonen();
+    }
+    const teller = maak("div", "teller");
+    const min = maakKnop("−", () => verander(-1));
+    const plus = maakKnop("+", () => verander(1));
+    min.setAttribute("aria-label", "Eén minder");
+    plus.setAttribute("aria-label", "Eén meer");
+    teller.append(min, maak("span", "", product.aantal), plus);
+
+    const uitklap = maak("details", "");
+    const kop = maak("summary", "");
+    kop.append(
+      maak("span", "", [product.naam, product.inhoud, product.merk].filter(Boolean).join(", ")),
+      maak("small", "", samenvatting(product))
+    );
     uitklap.open = openProducten.has(product);
     uitklap.ontoggle = function () {
       if (uitklap.open) openProducten.add(product);
       else openProducten.delete(product);
     };
+    const knoppen = maak("div", "knoppen");
+    knoppen.append(maakKnop("Verwijder", function () {
+      lijst.splice(nummer, 1);
+      bewaren();
+      tonen();
+    }));
+    uitklap.append(kop, maakKeuzes(product), knoppen);
 
-    const knoppen = document.createElement("div");
-    knoppen.className = "knoppen";
-    knoppen.append(
-      maakKnop("Wijzig", function () {
-        wijzigNummer = nummer;
-        velden.forEach(v => document.getElementById(v).value = product[v]);
-        document.getElementById("knop").textContent = "Wijziging bewaren";
-        document.getElementById("naam").focus();
-      }),
-      maakKnop("Verwijder", function () {
-        lijst.splice(nummer, 1);
-        stopWijzigen();
-        bewaren();
-        tonen();
-      })
-    );
-
-    const keuzeBlok = maakKeuzes(product, function () {
-      status.textContent = samenvatting(product);
-      toonOverzicht();
-    });
-    uitklap.append(kop, keuzeBlok, knoppen);
-    regel.append(uitklap);
+    regel.append(teller, uitklap);
     lijstElement.append(regel);
   });
   document.getElementById("leeg").hidden = lijst.length > 0;
   toonOverzicht();
-}
-
-function stopWijzigen() {
-  wijzigNummer = null;
-  formulier.reset();
-  document.getElementById("knop").textContent = "Toevoegen";
+  toonWinkel();
 }
 
 formulier.onsubmit = function (gebeurtenis) {
   gebeurtenis.preventDefault(); // voorkomt dat de pagina herlaadt
-  const product = {};
-  velden.forEach(v => product[v] = document.getElementById(v).value.trim());
+  const veld = document.getElementById("naam");
+  const product = { naam: veld.value.trim(), aantal: 1 };
   if (!product.naam) return;
-
-  openProducten.add(product); // nieuw of gewijzigd product staat open
-  if (wijzigNummer === null) lijst.push(product);
-  else lijst[wijzigNummer] = product;
-
+  lijst.push(product);
   bewaren();
-  stopWijzigen();
+  formulier.reset();
   tonen();
+  if (!bezigMetLaden) openKiezer(product);
 };
 
-tonen();
+// De tabbladen onderaan
+document.querySelectorAll("nav button").forEach(function (knop) {
+  knop.onclick = function () {
+    document.querySelectorAll("nav button").forEach(function (k) {
+      k.className = k === knop ? "actief" : "";
+      document.getElementById(k.dataset.tab).hidden = k !== knop;
+    });
+    window.scrollTo(0, 0);
+  };
+});

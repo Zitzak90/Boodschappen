@@ -53,6 +53,7 @@ async function laadPrijzen() {
   } catch (fout) {
     meld("Prijzen laden is mislukt: " + fout.message);
   }
+  bezigMetLaden = false;
   tonen();
 }
 

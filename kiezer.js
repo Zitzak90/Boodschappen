@@ -4,7 +4,7 @@ document.body.append(scherm);
 let huidig; // { product, winkel, tekst, sorteer, aantal, klaar }
 
 // De regels in een opengeklapt product: wat heb je per winkel gekozen?
-function maakKeuzes(product, klaar) {
+function maakKeuzes(product) {
   const blok = maak("div", "gekozen");
   WINKELS.forEach(function (winkel) {
     const k = gekozenProduct(product, winkel);
@@ -13,13 +13,14 @@ function maakKeuzes(product, klaar) {
     if (k) regel.append(maak("small", "", (k.eenheid ? euro(k.stukprijs) + " per " + k.eenheid + ". " : "") + bronTekst(winkel)));
     blok.append(regel);
   });
-  const knop = maakKnop("Kies producten", function () {
-    huidig = { product, winkel: WINKELS[0], tekst: (product.naam + " " + (product.merk || "")).trim(), sorteer: "match", aantal: 20, klaar };
-    bouwScherm();
-    scherm.showModal();
-  });
-  blok.append(knop);
+  blok.append(maakKnop("Kies producten", () => openKiezer(product)));
   return blok;
+}
+
+function openKiezer(product) {
+  huidig = { product, winkel: WINKELS[0], tekst: (product.naam + " " + (product.merk || "")).trim(), sorteer: "match", aantal: 20 };
+  bouwScherm();
+  scherm.showModal();
 }
 
 function zoek() {

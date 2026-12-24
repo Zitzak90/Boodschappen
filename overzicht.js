@@ -62,46 +62,49 @@ function maakBon(titel, regels, centen, meldingen) {
   return bon;
 }
 
+let bezigMetLaden = true; // prijzen.js zet dit uit
+let bonnenOpen = false;
+
 function toonOverzicht() {
   const vak = document.getElementById("overzicht");
   vak.innerHTML = "";
-  if (lijst.length === 0) return;
+  if (bezigMetLaden) return vak.append(maak("p", "laadbalk", "Prijzen laden..."));
+  if (lijst.length === 0) return vak.append(maak("p", "", "Voeg eerst producten toe aan je lijst."));
 
   const { enkel, verdeling, nergens, verschillendeMaten } = bereken();
+  const totaal = verdeling.reduce((som, k) => som + k.centen, 0);
+  const compleet = enkel.filter(w => w.ontbreekt.length === 0).sort((a, b) => a.centen - b.centen);
+
+  const kaart = maak("div", "conclusie");
+  if (compleet.length) {
+    kaart.append(maak("h2", "", "Goedkoopst bij één winkel: " + compleet[0].winkel + " " + euro(compleet[0].centen / 100)));
+  } else {
+    kaart.append(maak("h2", "", "Geen enkele winkel is compleet"));
+  }
+  kaart.append(maak("p", "", "Verdelen over winkels: " + euro(totaal / 100) +
+    (nergens.length ? " (ONVOLLEDIG, niet gekozen: " + nergens.join(", ") + ")"
+      : compleet.length ? ", dat scheelt " + euro((compleet[0].centen - totaal) / 100) : "")));
+  if (verschillendeMaten.length) {
+    kaart.append(maak("p", "", "Let op, verpakkingsgroottes verschillen bij: " + verschillendeMaten.join(", ")));
+  }
+  kaart.append(maak("small", "", "Zonder aanbiedingen. " + bronTekst(WINKELS[0])));
+
+  const details = maak("details", "");
+  details.open = bonnenOpen;
+  details.ontoggle = () => { bonnenOpen = details.open; };
+  details.append(maak("summary", "", "Bekijk de bonnetjes"));
 
   const rijA = maak("div", "bonnen");
   enkel.forEach(function (w) {
     const meldingen = w.ontbreekt.length
-      ? ["ONVOLLEDIG. Niet gevonden of niet gekozen: " + w.ontbreekt.join(", ")]
-      : [];
+      ? ["ONVOLLEDIG. Niet gevonden of niet gekozen: " + w.ontbreekt.join(", ")] : [];
     rijA.append(maakBon(w.winkel, w.regels, w.centen, meldingen));
   });
-  vak.append(maak("h2", "", "A. Alles bij één winkel"), rijA);
-
   const rijB = maak("div", "bonnen");
   WINKELS.forEach(function (winkel) {
     const regels = verdeling.filter(k => k.winkel === winkel);
-    if (regels.length === 0) return;
-    const centen = regels.reduce((som, k) => som + k.centen, 0);
-    rijB.append(maakBon(winkel, regels, centen, []));
+    if (regels.length) rijB.append(maakBon(winkel, regels, regels.reduce((som, k) => som + k.centen, 0), []));
   });
-  vak.append(maak("h2", "", "B. Goedkoopste verdeling"), rijB);
-
-  const totaal = verdeling.reduce((som, k) => som + k.centen, 0);
-  vak.append(maak("h3", "", "Totaal verdeling: " + euro(totaal / 100) +
-    (nergens.length ? " (ONVOLLEDIG)" : "")));
-
-  const compleet = enkel.filter(w => w.ontbreekt.length === 0).sort((a, b) => a.centen - b.centen);
-  if (nergens.length) {
-    vak.append(maak("p", "", "Bij geen enkele winkel gekozen: " + nergens.join(", ")));
-  } else if (compleet.length) {
-    vak.append(maak("p", "", "Besparing tegenover alles bij " + compleet[0].winkel + ": " +
-      euro((compleet[0].centen - totaal) / 100)));
-  } else {
-    vak.append(maak("p", "", "Geen besparing te berekenen: geen enkele winkel is compleet."));
-  }
-  if (verschillendeMaten.length) {
-    vak.append(maak("p", "", "Let op, verpakkingen verschillen in grootte bij: " +
-      verschillendeMaten.join(", ") + ". Kijk ook naar de prijs per kilo, liter of stuk."));
-  }
+  details.append(maak("h2", "", "A. Alles bij één winkel"), rijA, maak("h2", "", "B. Goedkoopste verdeling"), rijB);
+  vak.append(kaart, details);
 }

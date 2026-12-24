@@ -58,3 +58,23 @@ dialog.kiezer { width: min(36rem, 100% - 1rem); height: 90dvh; border: 0; border
 .kaart { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; width: 100%; text-align: left; margin-top: .5rem; background: #fff; color: #17261d; border: 1px solid #c5d2c9; }
 .kaart small { grid-column: 1 / -1; }
 .kaart.actief { border: 3px solid #1d5c3a; background: #fff8d6; }
+
+/* Invoer, teller, tabbladen en winkelmodus */
+[hidden] { display: none !important; }
+main { padding-bottom: 5rem; }
+form { display: flex; }
+form input { flex: 1; }
+form button { font-size: 1.5rem; min-width: 3.5rem; }
+li { display: flex; gap: .75rem; align-items: flex-start; }
+li > details { flex: 1; min-width: 0; }
+.teller { display: flex; align-items: center; gap: .5rem; padding-top: .55rem; }
+.teller button { width: 2.2rem; height: 2.2rem; padding: 0; }
+nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: #fff; border-top: 1px solid #c5d2c9; padding-bottom: env(safe-area-inset-bottom); }
+nav button { flex: 1; border-radius: 0; background: #fff; color: #17261d; padding: .9rem; }
+nav button.actief { background: #1d5c3a; color: #fff; }
+.conclusie { background: #fff; border-left: 8px solid #ffd43b; padding: .25rem 1rem 1rem; margin-bottom: 1rem; }
+.laadbalk { background: #ffd43b; padding: 1rem; }
+.afvinken { display: flex; gap: .75rem; align-items: center; padding: .9rem 0; border-bottom: 1px solid #c5d2c9; font-size: 1.05rem; }
+.afvinken input { width: 1.6rem; height: 1.6rem; flex: none; }
+.afvinken.klaar span { text-decoration: line-through; color: #6b7c71; }
+#winkel > button { margin-top: 1rem; }

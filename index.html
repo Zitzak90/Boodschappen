@@ -12,23 +12,28 @@
     <p class="waarschuwing">Prijzen uit Checkjebon, zonder aanbiedingen. Ze kunnen verouderd zijn of afwijken van je winkel.</p>
     <p id="status"></p>
 
-    <form id="formulier">
-      <label class="breed">Product <input id="naam" required placeholder="halfvolle melk"></label>
-      <label>Aantal <input id="aantal" type="number" min="1" step="1" value="1" required></label>
-      <label>Inhoud (mag leeg) <input id="inhoud" placeholder="1 liter"></label>
-      <label class="breed">Merk (mag leeg) <input id="merk"></label>
-      <button id="knop" class="breed">Toevoegen</button>
-    </form>
-
-    <p id="leeg">Je lijst is leeg. Voeg hierboven je eerste product toe.</p>
-    <label class="vinkje"><input type="checkbox" id="huismerk"> Alleen huismerken</label>
-    <ul id="lijst"></ul>
-    <section id="overzicht"></section>
+    <section id="tab-lijst">
+      <form id="formulier">
+        <input id="naam" required placeholder="Wat heb je nodig?" aria-label="Product">
+        <button aria-label="Toevoegen">+</button>
+      </form>
+      <label class="vinkje"><input type="checkbox" id="huismerk"> Alleen huismerken</label>
+      <p id="leeg">Je lijst is leeg. Voeg hierboven je eerste product toe.</p>
+      <ul id="lijst"></ul>
+    </section>
+    <section id="overzicht" hidden></section>
+    <section id="winkel" hidden></section>
   </main>
+  <nav>
+    <button data-tab="tab-lijst" class="actief">Lijst</button>
+    <button data-tab="overzicht">Vergelijking</button>
+    <button data-tab="winkel">Winkelen</button>
+  </nav>
   <script src="voorbeelddata.js"></script>
   <script src="overzicht.js"></script>
   <script src="kiezer.js"></script>
   <script src="app.js"></script>
+  <script src="winkel.js"></script>
   <script src="prijzen.js"></script>
 </body>
 </html>
