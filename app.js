@@ -4,7 +4,7 @@ const SLEUTEL = "boodschappenlijst";
 const formulier = document.getElementById("formulier");
 const lijstElement = document.getElementById("lijst");
 
-const WINKELS = ["Albert Heijn", "Jumbo", "DekaMarkt"];
+const WINKELS = ["Albert Heijn", "Jumbo", "DekaMarkt", "Lidl"];
 const KEUZE_SLEUTEL = "productkeuzes";
 
 let lijst = laden();
