@@ -107,15 +107,16 @@ function tonen() {
       if (uitklap.open) openProducten.add(product);
       else openProducten.delete(product);
     };
-    const knoppen = maak("div", "knoppen");
-    knoppen.append(maakKnop("Verwijder", function () {
+    const weg = maakKnop("✕", function () {
       lijst.splice(nummer, 1);
       bewaren();
       tonen();
-    }));
-    uitklap.append(kop, maakKeuzes(product), knoppen);
+    });
+    weg.className = "weg";
+    weg.setAttribute("aria-label", "Verwijder " + product.naam);
 
-    regel.append(teller, uitklap);
+    uitklap.append(kop, maakKeuzes(product));
+    regel.append(teller, uitklap, weg);
     lijstElement.append(regel);
   });
   document.getElementById("leeg").hidden = lijst.length > 0;

@@ -78,3 +78,10 @@ nav button.actief { background: #1d5c3a; color: #fff; }
 .afvinken input { width: 1.6rem; height: 1.6rem; flex: none; }
 .afvinken.klaar span { text-decoration: line-through; color: #6b7c71; }
 #winkel > button { margin-top: 1rem; }
+
+/* Verwijderknop op de regel en categorieknoppen */
+.weg { flex: none; width: 2.2rem; height: 2.2rem; margin-top: .55rem; padding: 0; }
+li .weg { color: #a12a1e; border-color: #a12a1e; }
+.chips { display: flex; gap: .25rem; overflow-x: auto; padding-bottom: .25rem; }
+.chips button { flex: none; font-size: .9rem; padding: .35rem .7rem; border-radius: 999px; background: #eef3ef; color: #17261d; }
+.chips button.actief { background: #1d5c3a; color: #fff; }

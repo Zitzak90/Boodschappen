@@ -18,6 +18,14 @@ function leesMaat(tekst) {
   return hoeveelheid > 0 ? [hoeveelheid, eenheid] : [null, null];
 }
 
+// Sommige winkels zetten de inhoud alleen achteraan in de naam, zoals "Pindakaas 350 g"
+function maatVan(p) {
+  const maat = leesMaat(p.s);
+  if (maat[1]) return maat;
+  const eind = p.n.match(/(\d+\s*x\s*)?\d+([.,]\d+)?\s*(kilo|kg|gram|g|liter|l|cl|ml|stuks?|st)\.?\s*$/i);
+  return leesMaat(eind ? eind[0] : "");
+}
+
 function meld(tekst) {
   document.getElementById("status").textContent = tekst;
 }
@@ -35,7 +43,9 @@ async function laadPrijzen() {
     let datum = "onbekend";
     try {
       const commits = await (await fetch(DATUM_URL)).json();
-      datum = new Date(commits[0].commit.committer.date).toLocaleDateString("nl-NL");
+      const bijgewerkt = new Date(commits[0].commit.committer.date);
+      const dagen = Math.floor((Date.now() - bijgewerkt) / 86400000);
+      datum = bijgewerkt.toLocaleDateString("nl-NL") + (dagen > 7 ? " (LET OP: " + dagen + " dagen oud)" : "");
     } catch (fout) { /* datum blijft onbekend */ }
     const bron = "Checkjebon, opgehaald " + nu + ", databestand bijgewerkt: " + datum;
 
@@ -44,7 +54,7 @@ async function laadPrijzen() {
       const producten = (gegevens?.d || []).filter(p => p.n && Number(p.p) > 0);
       producten.forEach(function (p) {
         const naam = p.s ? p.n + " (" + p.s + ")" : p.n;
-        VOORBEELDPRODUCTEN.push([winkel, naam, Number(p.p), ...leesMaat(p.s)]);
+        VOORBEELDPRODUCTEN.push([winkel, naam, Number(p.p), ...maatVan(p)]);
       });
       bronnen[winkel] = producten.length ? bron : "Geen prijzen beschikbaar";
       return winkel + ": " + (producten.length || "GEEN") + " producten";
