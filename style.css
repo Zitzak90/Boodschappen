@@ -85,3 +85,15 @@ li .weg { color: #a12a1e; border-color: #a12a1e; }
 .chips { display: flex; gap: .25rem; overflow-x: auto; padding-bottom: .25rem; }
 .chips button { flex: none; font-size: .9rem; padding: .35rem .7rem; border-radius: 999px; background: #eef3ef; color: #17261d; }
 .chips button.actief { background: #1d5c3a; color: #fff; }
+
+/* Suggesties, eerder gekozen en het voorstelscherm */
+#suggesties { display: flex; flex-direction: column; background: #fff; border: 1px solid #c5d2c9; }
+#suggesties:empty { display: none; }
+#suggesties button { background: transparent; color: #17261d; text-align: left; }
+#eerder { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .5rem; }
+#eerder button, .voorstel button { background: #fff; color: #1d5c3a; border: 1px solid #1d5c3a; padding: .35rem .7rem; }
+.voorstel { border: 1px solid #c5d2c9; border-radius: 6px; padding: .6rem; margin-top: .6rem; }
+.voorstel.nieuw { border-left: 6px solid #ffd43b; }
+.voorstel small { display: block; }
+.voorstel .knoppen { padding: .5rem 0 0; }
+.akkoord { position: sticky; bottom: 0; width: 100%; margin-top: .75rem; font-size: 1.1rem; padding: .8rem; }

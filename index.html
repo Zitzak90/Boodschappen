@@ -14,9 +14,11 @@
 
     <section id="tab-lijst">
       <form id="formulier">
-        <input id="naam" required placeholder="Wat heb je nodig?" aria-label="Product">
+        <input id="naam" autocomplete="off" required placeholder="Wat heb je nodig?" aria-label="Product">
         <button aria-label="Toevoegen">+</button>
       </form>
+      <div id="suggesties"></div>
+      <div id="eerder"></div>
       <label class="vinkje"><input type="checkbox" id="huismerk"> Alleen huismerken</label>
       <p id="leeg">Je lijst is leeg. Voeg hierboven je eerste product toe.</p>
       <ul id="lijst"></ul>
@@ -32,6 +34,7 @@
   <script src="voorbeelddata.js"></script>
   <script src="overzicht.js"></script>
   <script src="kiezer.js"></script>
+  <script src="invoer.js"></script>
   <script src="app.js"></script>
   <script src="winkel.js"></script>
   <script src="prijzen.js"></script>

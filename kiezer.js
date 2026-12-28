@@ -19,10 +19,15 @@ function bepaalCategorie(naam) {
   return gevonden ? gevonden[0] : "Overig";
 }
 
-// Het kiesscherm: per winkel een product zoeken en aantikken
+// Het kiesscherm: een voorstel voor alle winkels, en per winkel zelf zoeken
 const scherm = maak("dialog", "kiezer");
 document.body.append(scherm);
-let huidig; // { product, winkel, tekst, sorteer, aantal, klaar }
+let huidig; // het product waarvoor je nu kiest
+
+// Kleine letters zonder accenten, zodat "calve" ook "Calvé" vindt
+function kaal(tekst) {
+  return tekst.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+}
 
 // De regels in een opengeklapt product: wat heb je per winkel gekozen?
 function maakKeuzes(product) {
@@ -38,86 +43,140 @@ function maakKeuzes(product) {
   return blok;
 }
 
+const rijVan = (winkel, naam) => VOORBEELDPRODUCTEN.find(r => r[0] === winkel && r[1] === naam && magMee(r));
+
+function treffers(winkel, tekst) {
+  const woorden = kaal(tekst).split(/\s+/).filter(Boolean);
+  return VOORBEELDPRODUCTEN.filter(r => r[0] === winkel && magMee(r) &&
+    woorden.every(w => (r.kaal ??= kaal(r[1])).includes(w)));
+}
+
+// Hoeveel zoekwoorden staan als los woord in de naam? "melk" gaat zo vóór "melkchocolade"
+function score(rij, tekst) {
+  const naam = " " + (rij.kaal ??= kaal(rij[1])).replace(/[^\p{L}\p{N}]+/gu, " ") + " ";
+  return kaal(tekst).split(/\s+/).filter(w => naam.includes(" " + w + " ")).length;
+}
+
+const zoekTekst = product => (product.naam + " " + (product.merk || "")).trim();
+
+// Het waarschijnlijkste product: juiste categorie, losse woorden, huismerk, korte naam
+function voorstel(winkel, product) {
+  const wens = bepaalCategorie(product.naam);
+  let beste, hoogste = -1;
+  treffers(winkel, zoekTekst(product)).forEach(function (r) {
+    r.categorie ??= bepaalCategorie(r[1]);
+    const punten = (wens !== "Overig" && r.categorie === wens ? 100 : 0) +
+      10 * score(r, zoekTekst(product)) + (HUISMERK[winkel]?.test(r[1]) ? 1 : 0);
+    if (punten > hoogste || (punten === hoogste && r[1].length < beste[1].length)) {
+      beste = r;
+      hoogste = punten;
+    }
+  });
+  return beste;
+}
+
+function prijsInfo([, , prijs, hoeveelheid, eenheid]) {
+  return euro(prijs) + (eenheid ? " · " + euro(prijs / hoeveelheid) + " per " + eenheid : "");
+}
+
+// concept: naam = product, null = niet meenemen, "" = niets gevonden
 function openKiezer(product) {
-  huidig = { product, winkel: WINKELS[0], tekst: (product.naam + " " + (product.merk || "")).trim(), sorteer: "match", aantal: 20, categorie: bepaalCategorie(product.naam) };
+  const term = product.naam.toLowerCase();
+  const concept = {};
+  WINKELS.forEach(function (winkel) {
+    const bewaard = keuzes[term]?.[winkel];
+    concept[winkel] = bewaard === null ? null
+      : ((bewaard && rijVan(winkel, bewaard)) || voorstel(winkel, product))?.[1] ?? "";
+  });
+  huidig = { product, term, concept, winkel: null };
   bouwScherm();
   scherm.showModal();
 }
 
-function zoek() {
-  const woorden = huidig.tekst.toLowerCase().split(/\s+/).filter(Boolean);
-  // Hoeveel zoekwoorden staan als los woord in de naam? "melk" gaat zo vóór "melkchocolade"
-  const score = naam => woorden.filter(w => (" " + naam.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ") + " ").includes(" " + w + " ")).length;
-  const prijsPer = r => r[3] ? r[2] / r[3] : Infinity;
-  return VOORBEELDPRODUCTEN
-    .filter(r => r[0] === huidig.winkel && magMee(r) && woorden.every(w => r[1].toLowerCase().includes(w)))
-    .sort(huidig.sorteer === "match"
-      ? (a, b) => score(b[1]) - score(a[1]) || a[1].length - b[1].length
-      : (a, b) => String(a[4]).localeCompare(String(b[4])) || prijsPer(a) - prijsPer(b));
-}
-
-function bewaarKeuze(naam) {
-  const zoekterm = huidig.product.naam.toLowerCase();
-  keuzes[zoekterm] = keuzes[zoekterm] || {};
-  const gewist = keuzes[zoekterm][huidig.winkel] === naam; // nog eens tikken = keuze wissen
-  keuzes[zoekterm][huidig.winkel] = gewist ? "" : naam;
-  try {
-    localStorage.setItem(KEUZE_SLEUTEL, JSON.stringify(keuzes));
-  } catch (fout) {
-    alert("Bewaren is niet gelukt.");
-  }
-  toonOverzicht();
-  if (gewist) return bouwScherm();
-  const volgende = WINKELS[WINKELS.indexOf(huidig.winkel) + 1];
-  if (!volgende) return scherm.close();
-  huidig.winkel = volgende;
-  huidig.aantal = 20;
-  bouwScherm();
-}
-
-// Ook na sluiten met Esc of de terugknop de lijst bijwerken
-scherm.onclose = () => tonen();
-
 function bouwScherm() {
+  scherm.innerHTML = "";
+  if (huidig.winkel) return bouwZoekscherm();
   const kop = maak("div", "kop");
-  kop.append(maak("h2", "", "Kies: " + huidig.product.naam), maakKnop("Sluiten", () => scherm.close()));
+  kop.append(maak("h2", "", huidig.product.naam), maakKnop("Sluiten", () => scherm.close()));
+  scherm.append(kop, maak("p", "", "Controleer de voorstellen. Ze tellen pas mee na Akkoord."),
+    maak("small", "", WINKELS.map(bronTekst).find(t => t.startsWith("Checkjebon")) || ""));
 
-  const tabs = maak("div", "tabs");
   WINKELS.forEach(function (winkel) {
-    const tab = maakKnop(winkel + (gekozenProduct(huidig.product, winkel) ? " ✓" : ""), function () {
-      huidig.winkel = winkel;
-      huidig.aantal = 20;
+    const rij = rijVan(winkel, huidig.concept[winkel]);
+    const nieuw = rij && keuzes[huidig.term]?.[winkel] !== rij[1];
+    const blok = maak("div", "voorstel" + (nieuw ? " nieuw" : ""));
+    blok.append(maak("strong", "", winkel + (nieuw ? " · voorstel" : rij ? " · ✓ gekozen" : "")),
+      maak("div", "", rij ? rij[1] : "Geen product"));
+    if (rij) blok.append(maak("small", "", prijsInfo(rij)));
+    const knoppen = maak("div", "knoppen");
+    knoppen.append(maakKnop(rij ? "Ander product" : "Zelf zoeken", function () {
+      Object.assign(huidig, { winkel, tekst: zoekTekst(huidig.product), sorteer: "match",
+        aantal: 20, categorie: bepaalCategorie(huidig.product.naam) });
       bouwScherm();
-    });
-    if (winkel === huidig.winkel) tab.className = "actief";
-    tabs.append(tab);
+    }));
+    if (rij) knoppen.append(maakKnop("Niet meenemen", function () {
+      huidig.concept[winkel] = null;
+      bouwScherm();
+    }));
+    blok.append(knoppen);
+    scherm.append(blok);
   });
 
+  const akkoord = maakKnop("Akkoord", function () {
+    const nieuw = { ...keuzes[huidig.term] };
+    WINKELS.forEach(w => { if (huidig.concept[w] !== "") nieuw[w] = huidig.concept[w]; });
+    keuzes[huidig.term] = nieuw;
+    try {
+      localStorage.setItem(KEUZE_SLEUTEL, JSON.stringify(keuzes));
+    } catch (fout) {
+      alert("Bewaren is niet gelukt.");
+    }
+    scherm.close();
+  });
+  akkoord.className = "akkoord";
+  scherm.append(akkoord);
+}
+
+// Ook na sluiten met Esc de lijst bijwerken
+scherm.onclose = () => tonen();
+
+function zoek() {
+  const gevonden = treffers(huidig.winkel, huidig.tekst);
+  const punten = new Map(gevonden.map(r => [r, score(r, huidig.tekst)]));
+  const prijsPer = r => r[3] ? r[2] / r[3] : Infinity;
+  return gevonden.sort(huidig.sorteer === "match"
+    ? (a, b) => punten.get(b) - punten.get(a) || a[1].length - b[1].length
+    : (a, b) => String(a[4]).localeCompare(String(b[4])) || prijsPer(a) - prijsPer(b));
+}
+
+function bouwZoekscherm() {
+  const kop = maak("div", "kop");
+  kop.append(maak("h2", "", huidig.winkel), maakKnop("Terug", function () {
+    huidig.winkel = null;
+    bouwScherm();
+  }));
   const veld = maak("input", "");
   veld.type = "search";
   veld.value = huidig.tekst;
   veld.placeholder = "Verfijn, bijvoorbeeld: halfvolle";
-
   const sorteer = maak("select", "");
   sorteer.add(new Option("Beste match eerst", "match"));
   sorteer.add(new Option("Laagste prijs per kilo, liter of stuk", "prijs"));
   sorteer.value = huidig.sorteer;
-
   const chips = maak("div", "chips");
   const resultaten = maak("div", "resultaten");
+
   function toonResultaten() {
-    resultaten.innerHTML = "";
-    const treffers = zoek();
+    const gevonden = zoek();
     const telling = {};
-    treffers.forEach(function (r) {
+    gevonden.forEach(function (r) {
       r.categorie ??= bepaalCategorie(r[1]);
       telling[r.categorie] = (telling[r.categorie] || 0) + 1;
     });
-    // Heeft deze winkel niets in de gekozen categorie, dan tonen we alles
     const actief = telling[huidig.categorie] ? huidig.categorie : "Alles";
     chips.innerHTML = "";
     ["Alles", ...CATEGORIEEN.map(c => c[0]), "Overig"].forEach(function (naam) {
-      const aantal = naam === "Alles" ? treffers.length : telling[naam];
+      const aantal = naam === "Alles" ? gevonden.length : telling[naam];
       if (!aantal) return;
       const chip = maakKnop(naam + " (" + aantal + ")", function () {
         huidig.categorie = naam;
@@ -127,14 +186,17 @@ function bouwScherm() {
       if (naam === actief) chip.className = "actief";
       chips.append(chip);
     });
-    const alle = actief === "Alles" ? treffers : treffers.filter(r => r.categorie === actief);
-    const gekozen = gekozenProduct(huidig.product, huidig.winkel)?.naam;
+    const alle = actief === "Alles" ? gevonden : gevonden.filter(r => r.categorie === actief);
+    resultaten.innerHTML = "";
     resultaten.append(maak("small", "", alle.length + " producten. " + bronTekst(huidig.winkel)));
-    alle.slice(0, huidig.aantal).forEach(function ([, naam, prijs, hoeveelheid, eenheid]) {
-      const kaart = maakKnop("", () => bewaarKeuze(naam));
-      kaart.className = "kaart" + (naam === gekozen ? " actief" : "");
-      kaart.append(maak("span", "", naam), maak("strong", "", euro(prijs)),
-        maak("small", "", eenheid ? euro(prijs / hoeveelheid) + " per " + eenheid : "Prijs per eenheid onbekend"));
+    alle.slice(0, huidig.aantal).forEach(function (rij) {
+      const kaart = maakKnop("", function () {
+        huidig.concept[huidig.winkel] = rij[1];
+        huidig.winkel = null;
+        bouwScherm();
+      });
+      kaart.className = "kaart" + (rij[1] === huidig.concept[huidig.winkel] ? " actief" : "");
+      kaart.append(maak("span", "", rij[1]), maak("small", "", prijsInfo(rij)));
       resultaten.append(kaart);
     });
     if (alle.length > huidig.aantal) {
@@ -143,8 +205,6 @@ function bouwScherm() {
   }
   veld.oninput = function () { huidig.tekst = veld.value; huidig.aantal = 20; toonResultaten(); };
   sorteer.onchange = function () { huidig.sorteer = sorteer.value; toonResultaten(); };
-
-  scherm.innerHTML = "";
-  scherm.append(kop, tabs, veld, sorteer, chips, resultaten);
+  scherm.append(kop, veld, sorteer, chips, resultaten);
   toonResultaten();
 }

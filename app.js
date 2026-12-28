@@ -122,18 +122,12 @@ function tonen() {
   document.getElementById("leeg").hidden = lijst.length > 0;
   toonOverzicht();
   toonWinkel();
+  toonEerder();
 }
 
 formulier.onsubmit = function (gebeurtenis) {
   gebeurtenis.preventDefault(); // voorkomt dat de pagina herlaadt
-  const veld = document.getElementById("naam");
-  const product = { naam: veld.value.trim(), aantal: 1 };
-  if (!product.naam) return;
-  lijst.push(product);
-  bewaren();
-  formulier.reset();
-  tonen();
-  if (!bezigMetLaden) openKiezer(product);
+  voegToe(document.getElementById("naam").value);
 };
 
 // De tabbladen onderaan
