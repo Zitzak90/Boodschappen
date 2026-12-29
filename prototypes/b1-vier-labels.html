@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mijn boodschappen, prototype B1</title>
+  <link rel="stylesheet" href="basis.css">
+  <link rel="stylesheet" href="b.css">
+  <style>
+    .labels { display: grid; grid-template-columns: 1fr 1fr; gap: .625rem; }
+    .labels button { display: grid; gap: .5rem; align-content: space-between; min-height: 7.5rem; padding: .75rem; text-align: left; background: var(--vlak); border: 3px solid transparent; border-radius: var(--rond); }
+    .labels .best { background: #ffd800; }
+    .labels [aria-pressed=true] { border-color: var(--inkt); }
+    .labels strong { font-size: 1.0625rem; }
+    .labels .prijs { font-size: 2.75rem; }
+    .labels small { color: var(--inkt); }
+    .labels small.mis { color: var(--let); }
+    .kaart li { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; padding: .6rem 0; }
+    .kaart li + li { border-top: 1px solid var(--lijn); }
+    .kaart li small { grid-column: 1 / -1; }
+  </style>
+</head>
+<body>
+  <main id="app"></main>
+  <script src="demo.js"></script>
+  <script src="b.js"></script>
+  <script>
+    const gekozen = r => r.winkels[staat.gekozenWinkel ?? (r.beste || r.rang[0]).w];
+
+    // Per regel: is dit pak ergens anders goedkoper, of alleen elders te krijgen?
+    function hint(p, prijs, w) {
+      const elders = WINKELS.map((n, i) => ({ i, x: prijsBij(p, i) })).filter(o => o.x && o.i !== w);
+      if (!elders.length) return "";
+      const b = elders.reduce((a, c) => c.x[0] < a.x[0] ? c : a);
+      if (!prijs) return `<small class="mis">Niet hier. Wel bij ${WINKELS[b.i]}, ${euro(b.x[0] * p.aantal)}</small>`;
+      if (b.x[0] >= prijs[0]) return "";
+      // Een kleiner pak is niet zomaar goedkoper, dus dan alleen prijs en maat noemen
+      return b.x[1] !== prijs[1] ? `<small>${WINKELS[b.i]}: ${euro(b.x[0] * p.aantal)}, maar dan ${b.x[1]}</small>`
+        : `<small class="tip">${euro((prijs[0] - b.x[0]) * p.aantal)} goedkoper bij ${WINKELS[b.i]}</small>`;
+    }
+
+    function vergelijk() {
+      const r = bereken();
+      if (!r.mee.length) return leegVergelijk();
+      const k = gekozen(r);
+      return `${winkelFilter()}${telNietMee(r)}<div class="labels">${r.rang.map(w => `<button data-doe="bekijk" data-w="${w.w}" class="${w === r.beste ? "best" : ""}" aria-pressed="${w === k}">
+          <strong>${w.naam}</strong>${groot(w.centen)}${w.mist.length ? `<small class="mis">Mist ${meervoud(w.mist.length, "product", "producten")}</small>`
+            : `<small>${w === r.beste ? "Goedkoopst" : euro(w.centen - r.beste.centen) + " duurder"}</small>`}</button>`).join("")}</div>
+        <section class="kaart"><h2>Je lijst bij ${k.naam}</h2><ul>${k.regels.map(({ p, prijs }) => `<li><span>${p.aantal > 1 ? p.aantal + " × " : ""}${veilig(p.naam)}${prijs ? `, ${prijs[1]}` : ""}</span>
+          <b>${prijs ? euro(prijs[0] * p.aantal) : "–"}</b>${hint(p, prijs, k.w)}</li>`).join("")}</ul></section>
+        ${r.beste && r.winkelsNodig > 1 && r.verdeeld < r.beste.centen ? `<section class="kaart"><h2>Langs ${r.winkelsNodig} winkels: ${euro(r.verdeeld)}</h2>
+          <p>Scheelt ${euro(r.beste.centen - r.verdeeld)} met alles bij ${r.beste.naam}. <button class="tekstknop" data-doe="naarwinkel" data-w="verdeling">Winkelen met deze verdeling</button></p></section>` : ""}
+        ${kanttekeningen(r)}`;
+    }
+    startB(vergelijk, function () {
+      const k = gekozen(bereken());
+      return `<button class="hoofdknop" data-doe="naarwinkel" data-w="${k.w}">Winkelen bij ${k.naam}${teken("verder")}</button>`;
+    });
+  </script>
+</body>
+</html>

@@ -45,7 +45,7 @@
     function vergelijk() {
       const r = bereken(), b = r.beste, splits = staat.weergave === "verdelen";
       if (!r.mee.length) return leegVergelijk();
-      return `<div class="segment"><button data-doe="weergave" data-w="een" aria-pressed="${!splits}">Eén winkel</button>
+      return `${winkelFilter()}<div class="segment"><button data-doe="weergave" data-w="een" aria-pressed="${!splits}">Eén winkel</button>
           <button data-doe="weergave" data-w="verdelen" aria-pressed="${splits}">Verdelen</button></div>
         ${telNietMee(r)}${splits ? `<div class="groep samen"><h2>${euro(r.verdeeld)} bij ${meervoud(r.winkelsNodig, "winkel", "winkels")}</h2>
             ${b ? `<p>${r.verdeeld < b.centen ? `Scheelt ${euro(b.centen - r.verdeeld)} met alles bij ${b.naam}.` : "Verdelen levert nu niets op."}</p>` : ""}${regelLijst(r.verdeling)}</div>`

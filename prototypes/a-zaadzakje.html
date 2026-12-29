@@ -101,7 +101,7 @@
       const r = bereken(), b = r.beste;
       if (!r.mee.length) return leegVergelijk();
       const rest = r.rang.filter(w => w !== b);
-      return `${telNietMee(r)}${b ? `<section class="winnaar"><h2>${b.naam} is het goedkoopst voor ${bereik(r)}</h2>
+      return `${winkelFilter()}${telNietMee(r)}${b ? `<section class="winnaar"><h2>${b.naam} is het goedkoopst voor ${bereik(r)}</h2>
           <p class="totaal"><span>Totaal</span><b>${euro(b.centen)}</b></p>${kalender(b)}
           <button class="hoofdknop" data-doe="naarwinkel" data-w="${b.w}">Winkelen bij ${b.naam}${teken("verder")}</button></section>`
         : `<h2>Geen enkele winkel heeft alles</h2><p>Bij elke winkel mist minstens één product. De totalen zijn daarom niet compleet.</p>`}
@@ -115,7 +115,7 @@
     }
     const SCHERMEN = { lijst: lijstScherm, kiezen: kiesScherm, vergelijk, winkelen: winkelScherm };
     start(function (stap) {
-      const open = PRODUCTEN.filter(p => !p.akkoord && p.prijzen.some(Boolean)).length;
+      const open = PRODUCTEN.filter(p => !p.akkoord && heeftPrijs(p)).length;
       return `<header><h1>Mijn boodschappen</h1><span>${meervoud(PRODUCTEN.length, "product", "producten")}</span></header>
         <div class="inhoud">${SCHERMEN[stap]()}</div><div class="onder">${volgende(stap)}</div>
         <nav class="tabs">${TABS.map(([id, naam]) => `<button data-doe="ga" data-stap="${id}" ${id === stap ? 'aria-current="page"' : ""}>${teken(id)}${naam}
