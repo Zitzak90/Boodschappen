@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mijn boodschappen, prototype B4</title>
+  <link rel="stylesheet" href="basis.css">
+  <link rel="stylesheet" href="b.css">
+  <link rel="stylesheet" href="b2.css">
+  <style>
+    /* De kolomkoppen zijn schaplabels: geel is de goedkoopste, het kader is jouw keuze */
+    tr > :first-child { width: 27%; }
+    thead th.best { background: #ffd800; }
+    thead th.kolom:not(.best) { background: var(--vlak); }
+    thead button { width: 100%; min-height: 5.25rem; padding: .5rem .2rem .5rem 0; gap: .3rem; border: 3px solid transparent; }
+    thead [aria-pressed=true] { border-color: var(--inkt); }
+    thead tr > :last-child button { padding-right: .4rem; }
+    thead button .prijs { display: flex; font-size: 1.5rem; }
+    thead button small { color: var(--inkt); font-size: .8125rem; font-weight: 400; }
+    thead button small.mis { color: var(--let); font-weight: 700; }
+    .elders li { padding: .6rem 0; }
+    .elders li + li { border-top: 1px solid var(--lijn); }
+    .elders p + p, .elders ul + p { margin-top: .5rem; }
+  </style>
+</head>
+<body>
+  <main id="app"></main>
+  <script src="demo.js"></script>
+  <script src="b.js"></script>
+  <script>
+    const gekozen = r => r.winkels[staat.gekozenWinkel ?? (r.beste || r.rang[0]).w];
+
+    // Wat is er bij een andere winkel beter? Grootste besparing eerst, daarna andere maten en wat hier mist
+    function elders(k) {
+      const tips = [];
+      k.regels.forEach(function ({ p, prijs }) {
+        const naam = `<strong>${veilig(p.naam)}</strong>`;
+        const rest = WINKELS.map((n, w) => ({ n, x: prijsBij(p, w), w })).filter(o => o.x && o.w !== k.w);
+        if (!rest.length) return;
+        const laagste = (lijst, waarde) => lijst.reduce((a, b) => waarde(b.x) < waarde(a.x) ? b : a);
+        if (!prijs) {
+          const o = laagste(rest, x => x[0]);
+          return tips.push({ rang: -2, html: `${naam}<small class="mis">Niet bij ${k.naam}. Wel bij ${o.n}, ${euro(o.x[0] * p.aantal)}</small>` });
+        }
+        const zelfde = rest.filter(o => o.x[1] === prijs[1] && o.x[0] < prijs[0]);
+        if (zelfde.length) {
+          const o = laagste(zelfde, x => x[0]), scheelt = (prijs[0] - o.x[0]) * p.aantal;
+          return tips.push({ rang: scheelt, html: `${naam}<small class="tip">${euro(scheelt)} goedkoper bij ${o.n}</small>` });
+        }
+        // Andere maat: alleen de prijs per kilo, liter of stuk is dan eerlijk
+        const o = laagste(rest, x => perEenheid(x).centen);
+        if (perEenheid(o.x).centen < perEenheid(prijs).centen)
+          tips.push({ rang: -1, html: `${naam}<small>Per ${perEenheid(prijs).naam} goedkoper bij ${o.n}: ${euro(o.x[0])} voor ${o.x[1]}</small>` });
+      });
+      return tips.sort((a, b) => b.rang - a.rang);
+    }
+
+    function status(w, r) {
+      if (w.mist.length) return `<small class="mis">mist ${w.mist.length}</small>`;
+      return `<small>${r.rang.length === 1 ? "compleet" : w === r.beste ? "laagste" : "+ " + kaal(w.centen - r.beste.centen)}</small>`;
+    }
+
+    function vergelijk() {
+      const r = bereken(), per = staat.weergave === "eenheid";
+      if (!r.mee.length) return leegVergelijk();
+      const k = gekozen(r), tips = elders(k);
+      const splitsen = r.beste && r.winkelsNodig > 1 && r.verdeeld < r.beste.centen;
+      const spraak = w => `${w.naam}, totaal ${euro(w.centen)}, ${w.mist.length ? "mist " + meervoud(w.mist.length, "product", "producten") : w === r.beste ? "laagste totaal" : euro(w.centen - r.beste.centen) + " duurder"}`;
+      return `${winkelFilter()}${telNietMee(r)}<div class="segment"><button data-doe="weergave" data-w="pak" aria-pressed="${!per}">Prijs per pak</button>
+          <button data-doe="weergave" data-w="eenheid" aria-pressed="${per}">Per kilo, liter, stuk</button></div>
+        <div class="tabel"><table><thead><tr><th scope="col">Totaal</th>${r.rang.map(w => `<th scope="col" class="${w === k ? "kolom" : ""} ${w === r.beste ? "best" : ""}">
+            <button data-doe="bekijk" data-w="${w.w}" aria-pressed="${w === k}" aria-label="${spraak(w)}"><u>${KORT[w.w]}</u>${groot(w.centen)}${status(w, r)}</button></th>`).join("")}</tr></thead>
+          <tbody>${r.mee.map(function (p) {
+            const rij = r.rang.map(w => ({ w, x: prijsBij(p, w.w) }));
+            const waarde = x => per ? perEenheid(x).centen : x[0];
+            const laagst = Math.min(...rij.filter(o => o.x).map(o => waarde(o.x))), een = rij.find(o => o.x);
+            return `<tr><th scope="row">${!per && p.aantal > 1 ? p.aantal + " × " : ""}${veilig(p.naam)}${per && een ? `<small>per ${perEenheid(een.x).naam}</small>` : ""}</th>${rij.map(({ w, x }) => `<td class="${w === k ? "kolom" : ""} ${x && r.rang.length > 1 && waarde(x) === laagst ? "laag" : ""}">
+              ${x ? kaal(per ? waarde(x) : x[0] * p.aantal) + (r.maten.includes(p.naam) ? `<small>${x[1]}</small>` : "") : `<span aria-label="niet gekozen">–</span>`}</td>`).join("")}</tr>`;
+          }).join("")}</tbody></table></div>
+        ${r.rang.length > 1 ? `<p class="legenda">Tik op een winkel om die te kiezen. <b>Groen</b> is de laagste prijs per ${per ? "kilo, liter of stuk. De totalen blijven voor hele pakken" : "pak"}.</p>` : ""}
+        ${tips.length || splitsen ? `<section class="kaart elders">${tips.length ? `<h2>Elders beter dan bij ${k.naam}</h2><ul>${tips.map(t => `<li>${t.html}</li>`).join("")}</ul>` : ""}
+          ${splitsen ? `<p>Langs ${r.winkelsNodig} winkels betaal je ${euro(r.verdeeld)}. Dat scheelt ${euro(r.beste.centen - r.verdeeld)} met alles bij ${r.beste.naam}.
+            <button class="tekstknop" data-doe="naarwinkel" data-w="verdeling">Winkelen met deze verdeling</button></p>` : ""}</section>` : ""}
+        ${kanttekeningen(r)}`;
+    }
+    startB(vergelijk, function () {
+      const r = bereken(), k = gekozen(r);
+      const uitleg = k.mist.length ? "Mist " + namen(k.regels.filter(x => !x.prijs).map(x => x.p)) : r.rang.length === 1 ? "De enige winkel die meedoet"
+        : k === r.beste ? "Goedkoopst voor " + bereik(r) : euro(k.centen - r.beste.centen) + " duurder dan " + r.beste.naam;
+      return `<div class="balk"><div><strong>${k.naam}</strong><p>${uitleg}</p></div>${groot(k.centen)}
+        <button class="hoofdknop" data-doe="naarwinkel" data-w="${k.w}">Winkelen bij ${k.naam}${teken("verder")}</button></div>`;
+    });
+  </script>
+</body>
+</html>

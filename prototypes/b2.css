@@ -1,0 +1,21 @@
+/* De grote tabel, gedeeld door B2 en B4 */
+.segment { margin-bottom: .75rem; }
+.tabel { margin: 0 -1rem; border-radius: 0; overflow: visible; }
+thead th { position: sticky; top: -1rem; z-index: 1; background: var(--vlak); box-shadow: inset 0 -2px var(--inkt); vertical-align: top; }
+thead tr > :first-child { padding-top: .5rem; }
+thead th.kolom { background: #ffd800; }
+thead button { min-height: 4.5rem; padding-top: .5rem; display: grid; align-content: start; justify-items: end; text-decoration: none; }
+thead button u { text-underline-offset: .2em; }
+thead [aria-pressed=true] u { text-decoration: none; }
+thead button span { display: block; color: var(--inkt); font-size: 1rem; }
+thead tr > :last-child { padding-right: 0; }
+thead tr > :last-child button { padding-right: .6rem; }
+thead button small { color: var(--let); }
+td { font-size: .9375rem; }
+/* Het schaplabel als vaste balk onderaan */
+.onder.vergelijk:not(:empty) { background: #ffd800; border-top-color: var(--inkt); }
+.balk { display: grid; grid-template-columns: 1fr auto; gap: .625rem 1rem; align-items: center; }
+.balk strong { font-size: 1.25rem; line-height: 1.15; display: block; }
+.balk p { font-size: .9375rem; }
+.balk .prijs { font-size: 3rem; }
+.balk .hoofdknop { grid-column: 1 / -1; }
