@@ -4,6 +4,13 @@ const KORT = ["AH", "Jumbo", "Deka", "Lidl"];
 const kaal = centen => (centen / 100).toFixed(2).replace(".", ",");
 const groot = centen => `<span class="prijs" role="img" aria-label="${euro(centen)}">${Math.floor(centen / 100)}<sup>${String(centen % 100).padStart(2, "0")}</sup></span>`;
 
+// "350 g" wordt prijs per kilo, zodat verschillende pakken eerlijk te vergelijken zijn
+function perEenheid([centen, maat]) {
+  const [aantal, eenheid] = maat.split(" ");
+  const [deel, naam] = { g: [1000, "kilo"], kg: [1, "kilo"], ml: [1000, "liter"], l: [1, "liter"], st: [1, "stuk"] }[eenheid];
+  return { centen: centen / (aantal / deel), naam };
+}
+
 // onder = eigen balk onder het vergelijkscherm
 function startB(vergelijk, onder) {
   const SCHERMEN = { lijst: lijstScherm, kiezen: kiesScherm, vergelijk, winkelen: winkelScherm };
