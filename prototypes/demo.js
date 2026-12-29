@@ -13,7 +13,7 @@ const PRODUCTEN = [
   { naam: "Jong belegen kaas", aantal: 1, akkoord: false, prijzen: [[479, "400 g"], [459, "400 g"], [489, "400 g"], [429, "400 g"]] }
 ].map(p => ({ ...p, uit: new Set(), gekocht: false }));
 
-const staat = { stap: "lijst", winkel: null, gekozenWinkel: null, open: new Set(), melding: "" };
+const staat = { stap: "lijst", winkel: null, gekozenWinkel: null, open: new Set(), zonder: new Set() }; // zonder = uitgesloten winkels
 
 const euro = centen => "€ " + (centen / 100).toFixed(2).replace(".", ",");
 const veilig = tekst => String(tekst).replace(/[&<>"']/g, t => "&#" + t.charCodeAt(0) + ";");
@@ -32,7 +32,9 @@ const TEKENS = {
 const teken = naam => `<svg class="teken" viewBox="0 0 24 24" aria-hidden="true">${TEKENS[naam]}</svg>`;
 
 // --- Rekenen ---
-const prijsBij = (p, w) => p.akkoord && !p.uit.has(w) ? p.prijzen[w] : null;
+const doetMee = w => !staat.zonder.has(w);
+const heeftPrijs = p => p.prijzen.some((x, w) => x && doetMee(w));
+const prijsBij = (p, w) => doetMee(w) && p.akkoord && !p.uit.has(w) ? p.prijzen[w] : null;
 
 function bereken() {
   const mee = PRODUCTEN.filter(p => p.akkoord);
@@ -45,7 +47,7 @@ function bereken() {
     };
   });
   // Complete winkels eerst, daarbinnen de goedkoopste
-  const rang = [...winkels].sort((a, b) => !!a.mist.length - !!b.mist.length || a.mist.length - b.mist.length || a.centen - b.centen);
+  const rang = winkels.filter(x => doetMee(x.w)).sort((a, b) => !!a.mist.length - !!b.mist.length || a.mist.length - b.mist.length || a.centen - b.centen);
   const beste = mee.length && rang[0].mist.length === 0 ? rang[0] : null;
   const verdeling = [];
   mee.forEach(function (p) {
@@ -69,8 +71,8 @@ function lijstScherm() {
     ${PRODUCTEN.length ? `<ul class="rijen">${PRODUCTEN.map((p, i) => `<li>
       <div class="rijtekst"><strong>${veilig(p.naam)}</strong>
         ${p.akkoord ? `<small>${meervoud(WINKELS.filter((n, w) => prijsBij(p, w)).length, "winkel", "winkels")} gekozen</small>`
-          : p.prijzen.some(Boolean) ? `<button class="tekstknop" data-doe="kies" data-i="${i}">Nog kiezen</button>`
-          : `<small>Geen prijs in dit prototype</small>`}</div>
+          : heeftPrijs(p) ? `<button class="tekstknop" data-doe="kies" data-i="${i}">Nog kiezen</button>`
+          : `<small>Geen prijs gevonden</small>`}</div>
       <div class="teller"><button data-doe="minder" data-i="${i}" aria-label="${p.aantal > 1 ? "Eén minder" : "Verwijder"} ${veilig(p.naam)}">${teken(p.aantal > 1 ? "min" : "weg")}</button>
         <span>${p.aantal}</span>
         <button data-doe="meer" data-i="${i}" aria-label="Eén meer ${veilig(p.naam)}">${teken("plus")}</button></div></li>`).join("")}</ul>`
@@ -80,18 +82,28 @@ function lijstScherm() {
 function kiesBlok(p) {
   const i = PRODUCTEN.indexOf(p);
   return `<section class="kiesblok"><h2>${veilig(p.naam)}</h2>
-    ${WINKELS.map((naam, w) => p.prijzen[w]
+    ${WINKELS.map((naam, w) => !doetMee(w) ? "" : p.prijzen[w]
       ? `<label class="keuze"><input type="checkbox" data-doe="artikel" data-i="${i}" data-w="${w}" ${p.uit.has(w) ? "" : "checked"}>
           <span><strong>${naam}</strong><small>${veilig(p.naam)}, ${p.prijzen[w][1]}</small></span><b>${euro(p.prijzen[w][0])}</b></label>`
       : `<div class="keuze niet"><span><strong>${naam}</strong><small>Niet gevonden</small></span></div>`).join("")}
     ${p.akkoord ? "" : `<button class="hoofdknop" data-doe="akkoord" data-i="${i}">Dit klopt</button>`}</section>`;
 }
 
+// Winkels aan- of uitzetten. De laatste winkel kun je niet uitzetten.
+function winkelFilter() {
+  const aantal = WINKELS.length - staat.zonder.size;
+  const tekst = staat.zonder.size ? `${aantal} van ${WINKELS.length} winkels, zonder ${WINKELS.filter((n, w) => !doetMee(w)).join(", ")}` : `Alle ${aantal} winkels doen mee`;
+  return `<details class="filter" data-open="filter"><summary><span>${tekst}</span><b>Aanpassen</b>${teken("verder")}</summary>
+    <fieldset><legend>Welke winkels doen mee?</legend>${WINKELS.map((naam, w) => `<label><input type="checkbox" data-doe="meedoen" data-w="${w}"
+      ${doetMee(w) ? "checked" : ""} ${doetMee(w) && aantal === 1 ? "disabled" : ""}>${naam}</label>`).join("")}</fieldset>
+    ${aantal === 1 ? "<p>Er moet minstens één winkel meedoen.</p>" : ""}</details>`;
+}
+
 function kiesScherm() {
-  const open = PRODUCTEN.filter(p => !p.akkoord && p.prijzen.some(Boolean));
+  const open = PRODUCTEN.filter(p => !p.akkoord && heeftPrijs(p));
   const klaar = PRODUCTEN.filter(p => p.akkoord);
-  const zonder = PRODUCTEN.filter(p => !p.prijzen.some(Boolean));
-  return `${zonder.length ? `<p class="uitleg">Geen prijs gevonden voor: ${veilig(zonder.map(p => p.naam).join(", "))}. Het blijft wel op je lijst staan.</p>` : ""}
+  const zonder = PRODUCTEN.filter(p => !heeftPrijs(p));
+  return `${winkelFilter()}${zonder.length ? `<p class="uitleg">Geen prijs gevonden voor: ${veilig(zonder.map(p => p.naam).join(", "))}. Het blijft wel op je lijst staan.</p>` : ""}
     ${open.length ? `<p class="uitleg">Kloppen deze artikelen? Haal het vinkje weg bij een winkel die je niet wilt meetellen.</p>` + open.map(kiesBlok).join("")
       : `<p class="uitleg klaar">${teken("klaar")} ${zonder.length ? "De rest" : "Alles"} is gekozen. Je kunt vergelijken.</p>`}
     ${klaar.length ? `<h2 class="tussenkop">Al gekozen</h2><div class="rijen">${klaar.map(p => `<details class="gekozen" data-open="k${PRODUCTEN.indexOf(p)}">
@@ -101,14 +113,19 @@ function kiesScherm() {
 function winkelScherm() {
   const r = bereken();
   if (!r.mee.length) return `<p class="leeg">Kies eerst artikelen, dan staat hier je lijst voor in de winkel.</p>`;
-  const w = staat.winkel ?? (r.beste || r.rang[0]).w;
-  const groepen = w === "verdeling"
-    ? WINKELS.map((naam, i) => [naam, r.verdeling.filter(o => o.w === i)]).filter(g => g[1].length)
+  const w = staat.winkel ?? (staat.mixVan ? "mix" : staat.gekozenWinkel ?? (r.beste || r.rang[0]).w);
+  const verdeling = w === "mix" ? staat.mixVan() : r.verdeling;
+  const groepen = typeof w === "string"
+    ? WINKELS.map((naam, i) => [naam, verdeling.filter(o => o.w === i)]).filter(g => g[1].length)
     : [["", r.winkels[w].regels.filter(x => x.prijs)], ["Niet bij " + WINKELS[w], r.winkels[w].regels.filter(x => !x.prijs)]].filter(g => g[1].length);
+  // Bij een verdeling mag een product dat nergens te krijgen is niet verdwijnen
+  const kwijt = typeof w === "string" ? r.mee.filter(p => !verdeling.some(o => o.p === p)) : [];
+  if (kwijt.length) groepen.push(["Bij geen winkel gekozen", kwijt.map(p => ({ p }))]);
   if (r.open.length) groepen.push(["Nog geen artikel gekozen", r.open.map(p => ({ p }))]);
   const klaar = PRODUCTEN.filter(p => p.gekocht).length;
   return `<label class="winkelkeuze">Ik winkel bij <select data-doe="winkel">
-      ${WINKELS.map((n, i) => `<option value="${i}" ${i === w ? "selected" : ""}>${n}</option>`).join("")}
+      ${WINKELS.map((n, i) => !doetMee(i) ? "" : `<option value="${i}" ${i === w ? "selected" : ""}>${n}</option>`).join("")}
+      ${staat.mixVan ? `<option value="mix" ${w === "mix" ? "selected" : ""}>Mijn mix</option>` : ""}
       <option value="verdeling" ${w === "verdeling" ? "selected" : ""}>Goedkoopste verdeling</option></select></label>
     <p class="voortgang" role="status"><progress max="${PRODUCTEN.length}" value="${klaar}"></progress>
       ${klaar === PRODUCTEN.length ? "Alles ligt in je karretje" : klaar + " van " + PRODUCTEN.length + " in je karretje"}</p>
@@ -121,7 +138,7 @@ function winkelScherm() {
 const bereik = r => r.open.length ? `${r.mee.length} van je ${PRODUCTEN.length} producten` : "je hele lijst";
 const namen = lijst => veilig(lijst.map(p => p.naam).join(", ").toLowerCase());
 function telNietMee(r) {
-  const kiesbaar = r.open.filter(p => p.prijzen.some(Boolean)), zonder = r.open.filter(p => !p.prijzen.some(Boolean));
+  const kiesbaar = r.open.filter(p => heeftPrijs(p)), zonder = r.open.filter(p => !heeftPrijs(p));
   return `${kiesbaar.length ? `<p class="let">${teken("let")}<span>Telt nog niet mee: ${namen(kiesbaar)}. <button class="tekstknop" data-doe="kies">Nu kiezen</button></span></p>` : ""}
     ${zonder.length ? `<p class="let">${teken("let")}<span>Geen prijs gevonden voor: ${namen(zonder)}.</span></p>` : ""}`;
 }
@@ -167,9 +184,9 @@ const ACTIES = {
   meer: d => PRODUCTEN[d.i].aantal++,
   minder: d => PRODUCTEN[d.i].aantal > 1 ? PRODUCTEN[d.i].aantal-- : PRODUCTEN.splice(d.i, 1),
   akkoord: d => PRODUCTEN[d.i].akkoord = true,
-  bekijk: d => staat.gekozenWinkel = Number(d.w),
+  bekijk: d => { staat.gekozenWinkel = Number(d.w); staat.winkel = null; },
   weergave: d => staat.weergave = d.w,
-  naarwinkel: d => { staat.winkel = d.w === "verdeling" ? d.w : Number(d.w); ga("winkelen"); }
+  naarwinkel: d => { staat.winkel = isNaN(d.w) ? d.w : Number(d.w); ga("winkelen"); }
 };
 function start(maakSchil) {
   schil = maakSchil;
@@ -183,8 +200,14 @@ function start(maakSchil) {
   app.addEventListener("change", function (e) {
     const d = e.target.dataset;
     if (d.doe === "artikel") PRODUCTEN[d.i].uit[e.target.checked ? "delete" : "add"](Number(d.w));
+    else if (d.doe === "meedoen") {
+      staat.zonder[e.target.checked ? "delete" : "add"](Number(d.w));
+      // Een uitgesloten winkel kan niet de gekozen winkel blijven
+      if (!doetMee(staat.gekozenWinkel)) staat.gekozenWinkel = null;
+      if (!doetMee(staat.winkel)) staat.winkel = null;
+    }
     else if (d.doe === "gekocht") PRODUCTEN[d.i].gekocht = e.target.checked;
-    else if (d.doe === "winkel") staat.winkel = e.target.value === "verdeling" ? "verdeling" : Number(e.target.value);
+    else if (d.doe === "winkel") staat.winkel = isNaN(e.target.value) ? e.target.value : Number(e.target.value);
     else return;
     teken_();
   });
@@ -206,7 +229,7 @@ function start(maakSchil) {
 // De volgende stap, zodat er altijd één duidelijke hoofdknop is
 function volgende(stap) {
   const r = bereken();
-  const open = PRODUCTEN.filter(p => !p.akkoord && p.prijzen.some(Boolean)).length;
+  const open = PRODUCTEN.filter(p => !p.akkoord && heeftPrijs(p)).length;
   const knop = (naar, tekst) => `<button class="hoofdknop" data-doe="ga" data-stap="${naar}">${tekst}${teken("verder")}</button>`;
   if (stap === "lijst" && open) return knop("kiezen", "Kies " + meervoud(open, "artikel", "artikelen"));
   if ((stap === "lijst" || stap === "kiezen") && r.mee.length) return knop("vergelijk", open ? "Vergelijk zonder de rest" : "Vergelijk winkels");

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mijn boodschappen, prototype B2</title>
+  <link rel="stylesheet" href="basis.css">
+  <link rel="stylesheet" href="b.css">
+  <style>
+    .segment { margin-bottom: .75rem; }
+    .tabel { margin: 0 -1rem; border-radius: 0; overflow: visible; }
+    thead th { position: sticky; top: -1rem; z-index: 1; background: var(--vlak); box-shadow: inset 0 -2px var(--inkt); vertical-align: top; }
+    thead tr > :first-child { padding-top: .5rem; }
+    thead th.kolom { background: #ffd800; }
+    thead button { min-height: 4.5rem; padding-top: .5rem; display: grid; align-content: start; justify-items: end; text-decoration: none; }
+    thead button u { text-underline-offset: .2em; }
+    thead [aria-pressed=true] u { text-decoration: none; }
+    thead button span { display: block; color: var(--inkt); font-size: 1rem; }
+    thead tr > :last-child { padding-right: 0; }
+    thead tr > :last-child button { padding-right: .6rem; }
+    thead button small { color: var(--let); }
+    td { font-size: .9375rem; }
+    /* Het schaplabel als vaste balk onderaan */
+    .onder.vergelijk:not(:empty) { background: #ffd800; border-top-color: var(--inkt); }
+    .balk { display: grid; grid-template-columns: 1fr auto; gap: .625rem 1rem; align-items: center; }
+    .balk strong { font-size: 1.25rem; line-height: 1.15; display: block; }
+    .balk p { font-size: .9375rem; }
+    .balk .prijs { font-size: 3rem; }
+    .balk .hoofdknop { grid-column: 1 / -1; }
+  </style>
+</head>
+<body>
+  <main id="app"></main>
+  <script src="demo.js"></script>
+  <script src="b.js"></script>
+  <script>
+    const gekozen = r => r.winkels[staat.gekozenWinkel ?? (r.beste || r.rang[0]).w];
+
+    // "350 g" wordt prijs per kilo, zodat verschillende pakken eerlijk te vergelijken zijn
+    function perEenheid([centen, maat]) {
+      const [aantal, eenheid] = maat.split(" ");
+      const [deel, naam] = { g: [1000, "kilo"], kg: [1, "kilo"], ml: [1000, "liter"], l: [1, "liter"], st: [1, "stuk"] }[eenheid];
+      return { centen: centen / (aantal / deel), naam };
+    }
+
+    function vergelijk() {
+      const r = bereken(), per = staat.weergave === "eenheid";
+      if (!r.mee.length) return leegVergelijk();
+      const k = gekozen(r);
+      return `${winkelFilter()}${telNietMee(r)}<div class="segment"><button data-doe="weergave" data-w="pak" aria-pressed="${!per}">Prijs per pak</button>
+          <button data-doe="weergave" data-w="eenheid" aria-pressed="${per}">Per kilo, liter, stuk</button></div>
+        <div class="tabel"><table><thead><tr><th scope="col">Totaal</th>${r.winkels.map(w => !doetMee(w.w) ? "" : `<th scope="col" class="${w === k ? "kolom" : ""}">
+            <button data-doe="bekijk" data-w="${w.w}" aria-pressed="${w === k}" aria-label="${w.naam}, totaal ${euro(w.centen)}${w.mist.length ? ", mist " + w.mist.length : ""}"><u>${KORT[w.w]}</u><span>${kaal(w.centen)}</span>${w.mist.length ? `<small>mist ${w.mist.length}</small>` : ""}</button></th>`).join("")}</tr></thead>
+          <tbody>${r.mee.map(function (p) {
+            const rij = WINKELS.map((n, w) => prijsBij(p, w));
+            const waarde = x => per ? perEenheid(x).centen : x[0];
+            const laagst = Math.min(...rij.filter(Boolean).map(waarde)), een = rij.find(Boolean);
+            return `<tr><th scope="row">${!per && p.aantal > 1 ? p.aantal + " × " : ""}${veilig(p.naam)}${per && een ? `<small>per ${perEenheid(een).naam}</small>` : ""}</th>${rij.map((x, w) => !doetMee(w) ? "" : `<td class="${w === k.w ? "kolom" : ""} ${x && waarde(x) === laagst ? "laag" : ""}">
+              ${x ? kaal(per ? waarde(x) : x[0] * p.aantal) + (r.maten.includes(p.naam) ? `<small>${x[1]}</small>` : "") : `<span aria-label="niet gekozen">–</span>`}</td>`).join("")}</tr>`;
+          }).join("")}</tbody></table></div>
+        <p class="legenda">Tik op een winkel om die te kiezen. <b>Groen</b> is de laagste prijs per ${per ? "kilo, liter of stuk. De totalen blijven voor hele pakken" : "pak"}.</p>
+        ${r.beste && r.winkelsNodig > 1 && r.verdeeld < r.beste.centen ? `<section class="kaart"><h2>Langs ${r.winkelsNodig} winkels: ${euro(r.verdeeld)}</h2>
+          <p>Scheelt ${euro(r.beste.centen - r.verdeeld)} met alles bij ${r.beste.naam}. <button class="tekstknop" data-doe="naarwinkel" data-w="verdeling">Winkelen met deze verdeling</button></p></section>` : ""}
+        ${kanttekeningen(r)}`;
+    }
+    startB(vergelijk, function () {
+      const r = bereken(), k = gekozen(r);
+      const uitleg = k.mist.length ? "Mist " + veilig(k.mist.join(", ").toLowerCase()) : k === r.beste ? "Goedkoopst voor " + bereik(r) : euro(k.centen - r.beste.centen) + " duurder dan " + r.beste.naam;
+      return `<div class="balk"><div><strong>${k.naam}</strong><p>${uitleg}</p></div>${groot(k.centen)}
+        <button class="hoofdknop" data-doe="naarwinkel" data-w="${k.w}">Winkelen bij ${k.naam}${teken("verder")}</button></div>`;
+    });
+  </script>
+</body>
+</html>

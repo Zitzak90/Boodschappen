@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mijn boodschappen, prototype B3</title>
+  <link rel="stylesheet" href="basis.css">
+  <link rel="stylesheet" href="b.css">
+  <style>
+    .vraag { margin: 0 0 .5rem; font-size: 1.0625rem; }
+    .label { margin-top: .75rem; }
+    .kies { margin-top: 1rem; background: var(--vlak); border-radius: var(--rond); padding: 0 .75rem; }
+    .kies section { padding: .75rem 0; }
+    .kies section + section { border-top: 1px solid var(--lijn); }
+    .kies h3 { margin: 0 0 .4rem; font-size: 1rem; }
+    .vier { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .375rem; }
+    .vier button { min-height: 3.25rem; padding: .3rem .1rem; border: 1px solid var(--rand); border-radius: var(--rond); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+    .vier button strong { display: block; font-size: 1rem; }
+    .vier small { font-size: .75rem; }
+    .vier [aria-pressed=true] { background: #ffd800; border-color: var(--inkt); box-shadow: inset 0 0 0 1px var(--inkt); }
+    .vier [aria-pressed=true] small { color: var(--inkt); }
+    .vier button:disabled { border-style: dashed; color: var(--zacht); cursor: default; }
+  </style>
+</head>
+<body>
+  <main id="app"></main>
+  <script src="demo.js"></script>
+  <script src="b.js"></script>
+  <script>
+    staat.max = 1;
+    const eigen = new Map(); // product -> winkel, door jou zelf aangetikt
+
+    // De goedkoopste verdeling over hooguit max winkels; zo veel mogelijk producten gaat voor
+    function besteMix(mee, max) {
+      let beste = null;
+      for (let set = 1; set < 16; set++) {
+        const winkels = [0, 1, 2, 3].filter(w => set & 1 << w);
+        if (!winkels.every(doetMee)) continue;
+        if (winkels.length > max) continue;
+        const regels = [];
+        mee.forEach(function (p) {
+          const opties = winkels.map(w => ({ p, w, prijs: prijsBij(p, w) })).filter(o => o.prijs);
+          if (opties.length) regels.push(opties.reduce((a, b) => b.prijs[0] < a.prijs[0] ? b : a));
+        });
+        const mix = { regels, centen: som(regels) };
+        if (!beste || regels.length > beste.regels.length || (regels.length === beste.regels.length && mix.centen < beste.centen)) beste = mix;
+      }
+      return beste;
+    }
+    const som = regels => regels.reduce((t, o) => t + o.prijs[0] * o.p.aantal, 0);
+
+    function mix() {
+      const mee = PRODUCTEN.filter(p => p.akkoord), auto = besteMix(mee, staat.max).regels;
+      return mee.map(function (p) {
+        const w = eigen.get(p);
+        return w !== undefined && prijsBij(p, w) ? { p, w, prijs: prijsBij(p, w) } : auto.find(o => o.p === p);
+      }).filter(Boolean);
+    }
+    staat.mixVan = mix;
+    ACTIES.max = d => { staat.max = Number(d.w); staat.winkel = null; eigen.clear(); };
+    ACTIES.kieswinkel = d => { eigen.set(PRODUCTEN[d.i], Number(d.w)); staat.winkel = null; };
+
+    function vergelijk() {
+      const r = bereken();
+      if (!r.mee.length) return leegVergelijk();
+      const regels = mix(), centen = som(regels), winkels = [...new Set(regels.map(o => o.w))].sort();
+      const een = besteMix(r.mee, 1), mist = r.mee.filter(p => !regels.some(o => o.p === p));
+      const zelf = regels.some(o => eigen.get(o.p) === o.w);
+      const verschil = een.centen - centen, enige = een.regels[0] && WINKELS[een.regels[0].w];
+      const uitleg = mist.length ? `Niet compleet, mist ${namen(mist)}`
+        : een.regels.length < regels.length ? "Geen enkele winkel heeft alles"
+        : verschil > 0 ? `${euro(verschil)} goedkoper dan alles bij ${enige}` : verschil < 0 ? `${euro(-verschil)} duurder dan alles bij ${enige}`
+        : `Goedkoopst bij één winkel voor ${bereik(r)}`;
+      const opties = Math.max(1, r.winkelsNodig);
+      return `${winkelFilter()}${telNietMee(r)}${opties > 1 ? `<h2 class="vraag" id="vraag">Langs hoeveel winkels wil je?</h2>
+        <div class="segment" role="group" aria-labelledby="vraag">${Array.from({ length: opties }, (x, i) => `<button data-doe="max" data-w="${i + 1}" aria-pressed="${!zelf && Math.min(staat.max, opties) === i + 1}">${i ? "Hooguit " + (i + 1) : "Eén"}</button>`).join("")}</div>` : ""}
+        <section class="label ${mist.length ? "anders" : ""}" aria-live="polite"><div><h2>${winkels.map(w => winkels.length > 1 ? KORT[w] : WINKELS[w]).join(" + ") || "Geen winkel"}</h2><p>${zelf ? "Zelf aangepast. " : ""}${uitleg}</p></div>${groot(centen)}</section>
+        <div class="kies">${r.mee.map(function (p) {
+          const nu = regels.find(o => o.p === p)?.w, i = PRODUCTEN.indexOf(p);
+          return `<section><h3>${p.aantal > 1 ? p.aantal + " × " : ""}${veilig(p.naam)}</h3><div class="vier">${WINKELS.map(function (naam, w) {
+            if (!doetMee(w)) return "";
+            const x = prijsBij(p, w);
+            return x ? `<button data-doe="kieswinkel" data-i="${i}" data-w="${w}" aria-pressed="${w === nu}" aria-label="${veilig(p.naam)} bij ${naam}, ${euro(x[0] * p.aantal)}, ${x[1]}">${KORT[w]}<strong>${kaal(x[0] * p.aantal)}</strong>${r.maten.includes(p.naam) ? `<small>${x[1]}</small>` : ""}</button>`
+              : `<button disabled aria-label="Niet bij ${naam}">${KORT[w]}<strong>–</strong></button>`;
+          }).join("")}</div></section>`;
+        }).join("")}</div>
+        <p class="legenda">Tik op een prijs om dat product bij die winkel te kopen.</p>
+        ${kanttekeningen(r)}`;
+    }
+    startB(vergelijk, function () {
+      const winkels = [...new Set(mix().map(o => o.w))];
+      return winkels.length ? `<button class="hoofdknop" data-doe="naarwinkel" data-w="mix">Winkelen bij ${winkels.length === 1 ? WINKELS[winkels[0]] : winkels.length + " winkels"}${teken("verder")}</button>` : "";
+    });
+  </script>
+</body>
+</html>

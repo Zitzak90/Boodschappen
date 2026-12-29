@@ -60,6 +60,15 @@ details[open] > summary > .teken:last-child { transform: rotate(90deg); }
 .gekozen .kiesblok { margin: 0; padding-top: 0; }
 .gekozen .kiesblok h2 { display: none; }
 
+.filter { margin-bottom: 1rem; background: var(--vlak); border-radius: var(--rond); overflow: hidden; }
+.filter summary { padding: .25rem .75rem .25rem 1rem; font-size: .9375rem; }
+.filter summary span { flex: 1; }
+.filter summary b { color: var(--actie); }
+.filter fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .75rem; margin: 0; padding: 0 1rem .5rem; border: 0; }
+.filter legend { padding: .25rem 0; font-weight: 700; }
+.filter label { display: flex; align-items: center; gap: .625rem; min-height: 2.75rem; cursor: pointer; }
+.filter p { padding: 0 1rem .75rem; font-size: .9375rem; color: var(--zacht); }
+
 .regels li { display: flex; justify-content: space-between; gap: 1rem; padding: .4rem 0; }
 .regels small { display: inline; }
 .let { display: flex; gap: .5rem; margin-top: 1rem; font-size: .9375rem; }
