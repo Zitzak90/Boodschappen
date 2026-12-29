@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mijn boodschappen, prototype B</title>
+  <link rel="stylesheet" href="basis.css">
+  <style>
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/archivo-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/archivo-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/archivo-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/archivo-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+    :root {
+      --letter: "Archivo", Arial, sans-serif;
+      --inkt: #14171c; --zacht: #505862; --grond: #e4e8ed; --buiten: #c9d0d8; --vlak: #fff; --tint: #edf2fb;
+      --lijn: #d3d9e0; --rand: #77818d; --actie: #0b3fa8; --actie-diep: #082f7e; --goed: #17693c; --let: #a03c00; --focus: #0b3fa8; --rond: 4px;
+    }
+    header { background: var(--vlak); padding: .75rem 1rem 0; border-bottom: 1px solid var(--lijn); }
+    h1 { font-size: 1.125rem; }
+    /* De route: vier stappen, je kunt altijd terug */
+    .route { display: flex; margin: .5rem -.25rem 0; }
+    .route button { position: relative; flex: 1; min-height: 3.75rem; display: grid; justify-items: center; align-content: center; gap: .2rem; font-size: .8125rem; color: var(--zacht); }
+    .route i { position: relative; z-index: 1; display: grid; place-items: center; width: 1.625rem; height: 1.625rem; border-radius: 50%; border: 2px solid var(--rand); background: var(--vlak); font: 700 .8125rem/1 var(--letter); }
+    .route i .teken { width: 1rem; height: 1rem; stroke-width: 3; }
+    .route button + button::before { content: ""; position: absolute; top: 1.2rem; right: 50%; width: 100%; height: 2px; background: var(--lijn); }
+    .route .gehad i { background: var(--actie); border-color: var(--actie); color: #fff; }
+    .route [aria-current] { color: var(--inkt); font-weight: 700; }
+    .route [aria-current] i { background: #ffd800; border-color: var(--inkt); color: var(--inkt); }
+    /* Het schaplabel met de grote prijs */
+    .label { background: #ffd800; border-radius: var(--rond); padding: 1rem; display: grid; grid-template-columns: 1fr auto; gap: .25rem 1rem; align-items: end; }
+    .label.anders { background: var(--vlak); }
+    .label h2 { font-size: 1.5rem; line-height: 1.15; }
+    .label p { font-size: .9375rem; }
+    .prijs { font-size: 4rem; font-weight: 700; line-height: .8; letter-spacing: -.04em; font-variant-numeric: tabular-nums; display: flex; align-items: flex-start; }
+    .prijs sup { font-size: .5em; line-height: .85; vertical-align: 0; letter-spacing: -.02em; margin-left: .08em; }
+    .label .hoofdknop { grid-column: 1 / -1; margin-top: .9rem; }
+    .tabel { margin-top: 1rem; background: var(--vlak); border-radius: var(--rond); overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .875rem; font-variant-numeric: tabular-nums; }
+    th, td { padding: .6rem .2rem; text-align: right; vertical-align: top; border-top: 1px solid var(--lijn); }
+    td small { font-size: .75rem; }
+    tr > :first-child { width: 30%; padding-left: .75rem; text-align: left; font-weight: 400; hyphens: auto; }
+    tr > :last-child { padding-right: .6rem; }
+    thead th { border: 0; padding: 0; vertical-align: bottom; }
+    thead button { width: 100%; min-height: 3rem; font-weight: 700; color: var(--actie); text-align: right; text-decoration: underline; text-underline-offset: .2em; }
+    thead [aria-pressed=true] { color: var(--inkt); text-decoration: none; }
+    td.kolom, th.kolom { background: #fff6bf; }
+    td.laag { font-weight: 700; color: var(--goed); }
+    tfoot td, tfoot th { font-weight: 700; border-top: 2px solid var(--inkt); }
+    tfoot tr > :first-child { font-weight: 700; }
+    .legenda { margin-top: .5rem; font-size: .875rem; color: var(--zacht); }
+    .legenda b { color: var(--goed); }
+    .verdeel { margin-top: 1rem; background: var(--vlak); border-radius: var(--rond); padding: 1rem; }
+    .verdeel h2 { font-size: 1.125rem; }
+  </style>
+</head>
+<body>
+  <main id="app"></main>
+  <script src="demo.js"></script>
+  <script>
+    const STAPPEN = [["lijst", "Lijst"], ["kiezen", "Kiezen"], ["vergelijk", "Vergelijk"], ["winkelen", "Winkelen"]];
+    const KORT = ["AH", "Jumbo", "Deka", "Lidl"];
+    const kaal = centen => (centen / 100).toFixed(2).replace(".", ",");
+    const groot = centen => `<span class="prijs" role="img" aria-label="${euro(centen)}">${Math.floor(centen / 100)}<sup>${String(centen % 100).padStart(2, "0")}</sup></span>`;
+
+    function vergelijk() {
+      const r = bereken();
+      if (!r.mee.length) return leegVergelijk();
+      const k = r.winkels[staat.gekozenWinkel ?? (r.beste || r.rang[0]).w];
+      const uitleg = k.mist.length ? `Niet compleet, mist ${veilig(k.mist.join(", ").toLowerCase())}`
+        : k === r.beste ? "Goedkoopst voor " + bereik(r) : `${euro(k.centen - r.beste.centen)} duurder dan ${r.beste.naam}`;
+      return `${telNietMee(r)}<section class="label ${k === r.beste ? "" : "anders"}" aria-live="polite"><div><h2>${k.naam}</h2><p>${uitleg}</p></div>${groot(k.centen)}
+          <button class="hoofdknop" data-doe="naarwinkel" data-w="${k.w}">Winkelen bij ${k.naam}${teken("verder")}</button></section>
+        <div class="tabel"><table><thead><tr><th scope="col"><span hidden>Product</span></th>${KORT.map((n, w) => `<th scope="col" class="${w === k.w ? "kolom" : ""}">
+            <button data-doe="bekijk" data-w="${w}" aria-pressed="${w === k.w}" aria-label="Bekijk ${WINKELS[w]}">${n}</button></th>`).join("")}</tr></thead>
+          <tbody>${r.mee.map(function (p) {
+            const rij = WINKELS.map((n, w) => prijsBij(p, w)), laagst = Math.min(...rij.filter(Boolean).map(x => x[0]));
+            const maten = r.maten.includes(p.naam);
+            return `<tr><th scope="row">${p.aantal > 1 ? p.aantal + " × " : ""}${veilig(p.naam)}</th>${rij.map((x, w) => `<td class="${w === k.w ? "kolom" : ""} ${x && x[0] === laagst ? "laag" : ""}">
+              ${x ? kaal(x[0] * p.aantal) + (maten ? `<small>${x[1]}</small>` : "") : `<span aria-label="niet gekozen">–</span>`}</td>`).join("")}</tr>`;
+          }).join("")}</tbody>
+          <tfoot><tr><th scope="row">Totaal</th>${r.winkels.map(w => `<td class="${w === k.w ? "kolom" : ""}">${kaal(w.centen)}${w.mist.length ? `<small>mist ${w.mist.length}</small>` : ""}</td>`).join("")}</tr></tfoot></table></div>
+        <p class="legenda">Tik op een winkel om die te bekijken. <b>Groen</b> is de laagste prijs per pak.</p>
+        ${r.beste && r.winkelsNodig > 1 && r.verdeeld < r.beste.centen ? `<section class="verdeel"><h2>Langs ${r.winkelsNodig} winkels: ${euro(r.verdeeld)}</h2><p>Scheelt ${euro(r.beste.centen - r.verdeeld)} met alles bij ${r.beste.naam}.
+          <button class="tekstknop" data-doe="naarwinkel" data-w="verdeling">Winkelen met deze verdeling</button></p></section>` : ""}
+        ${kanttekeningen(r)}`;
+    }
+    const SCHERMEN = { lijst: lijstScherm, kiezen: kiesScherm, vergelijk, winkelen: winkelScherm };
+    start(function (stap) {
+      const open = PRODUCTEN.some(p => !p.akkoord && p.prijzen.some(Boolean));
+      const gehad = i => i < nu && !(i === 1 && open);
+      const nu = STAPPEN.findIndex(s => s[0] === stap);
+      return `<header><h1>Mijn boodschappen</h1><nav class="route" aria-label="Stappen">${STAPPEN.map(([id, naam], i) => `<button data-doe="ga" data-stap="${id}"
+          class="${gehad(i) ? "gehad" : ""}" ${i === nu ? 'aria-current="step"' : ""}><i>${gehad(i) ? teken("klaar") : i + 1}</i>${naam}</button>`).join("")}</nav></header>
+        <div class="inhoud">${SCHERMEN[stap]()}</div><div class="onder">${volgende(stap)}</div>`;
+    });
+  </script>
+</body>
+</html>

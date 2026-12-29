@@ -1,0 +1,82 @@
+/* Gedeelde opbouw. Kleur, letter en karakter staan in elk prototype zelf. */
+* { box-sizing: border-box; }
+html { height: 100%; -webkit-text-size-adjust: 100%; }
+body { margin: 0; height: 100%; font: 400 1rem/1.4 var(--letter); color: var(--inkt); background: var(--buiten); -webkit-tap-highlight-color: transparent; accent-color: var(--actie); }
+button, input, select { font: inherit; color: inherit; }
+button, label, summary, select { touch-action: manipulation; }
+button { cursor: pointer; border: 0; background: none; }
+h1, h2, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+b, .getal { font-variant-numeric: tabular-nums; white-space: nowrap; }
+small { display: block; font-size: .875rem; color: var(--zacht); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+::selection { background: var(--actie); color: #fff; }
+.teken { width: 1.5rem; height: 1.5rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+#app { height: 100dvh; max-width: 30rem; margin: 0 auto; display: flex; flex-direction: column; background: var(--grond); }
+.inhoud { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 1rem 1rem 1.5rem; view-transition-name: inhoud; }
+.onder { padding: .75rem 1rem; background: var(--vlak); border-top: 1px solid var(--lijn); }
+.onder:empty { display: none; }
+::view-transition-group(*) { animation-duration: .2s; animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+
+.hoofdknop { display: flex; justify-content: center; align-items: center; gap: .5rem; width: 100%; min-height: 3.25rem; padding: .5rem 1rem; border-radius: var(--rond); background: var(--actie); color: var(--opactie, #fff); font-weight: 700; font-size: 1.0625rem; }
+.hoofdknop:hover { background: var(--actie-diep); }
+.hoofdknop:active { transform: scale(.985); }
+.tekstknop { padding: .25rem 0; color: var(--actie); font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
+.tabs { display: flex; background: var(--vlak); border-top: 1px solid var(--lijn); padding-bottom: env(safe-area-inset-bottom); }
+.tabs button { position: relative; flex: 1; display: grid; justify-items: center; gap: .1rem; min-height: 3.5rem; padding: .45rem 0; font-size: .8125rem; font-weight: 600; color: var(--zacht); }
+.tabs [aria-current] { color: var(--actie); }
+
+.invoer { display: flex; gap: .5rem; margin-bottom: 1rem; }
+.invoer input { flex: 1; min-width: 0; min-height: 3rem; padding: 0 .875rem; border: 1px solid var(--rand); border-radius: var(--rond); background: var(--vlak); }
+.invoer input::placeholder { color: var(--zacht); opacity: 1; }
+.invoer button { display: grid; place-items: center; width: 3rem; border-radius: var(--rond); background: var(--actie); color: var(--opactie, #fff); }
+.rijen { background: var(--vlak); border-radius: var(--rond); overflow: hidden; }
+.rijen li { display: flex; align-items: center; gap: .75rem; min-height: 4rem; padding: .5rem .5rem .5rem 1rem; }
+.rijen li + li { border-top: 1px solid var(--lijn); }
+.rijtekst { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.teller { display: flex; align-items: center; }
+.teller button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: var(--rond); color: var(--actie); }
+.teller button:hover, summary:hover { background: var(--tint); }
+.teller span { min-width: 1.25rem; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.leeg { padding: 2rem 1rem; text-align: center; text-wrap: balance; }
+
+.uitleg { margin-bottom: 1rem; }
+.uitleg.klaar { display: flex; gap: .5rem; font-weight: 600; color: var(--goed); }
+.kiesblok { background: var(--vlak); border-radius: var(--rond); padding: 1rem; margin-bottom: 1rem; }
+.kiesblok h2 { font-size: 1.25rem; margin-bottom: .25rem; }
+.keuze { display: flex; align-items: center; gap: .75rem; min-height: 3.5rem; border-top: 1px solid var(--lijn); }
+.keuze span { flex: 1; }
+.keuze.niet { padding-left: 2.25rem; color: var(--zacht); }
+input[type=checkbox] { width: 1.5rem; height: 1.5rem; margin: 0; flex: none; }
+.kiesblok .hoofdknop { margin-top: .5rem; }
+.tussenkop { font-size: 1.0625rem; margin: 1.5rem 0 .5rem; }
+summary { display: flex; align-items: center; gap: .75rem; min-height: 3rem; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary > .teken:last-child { margin-left: auto; transition: transform .2s cubic-bezier(.16, 1, .3, 1); }
+details[open] > summary > .teken:last-child { transform: rotate(90deg); }
+.gekozen + .gekozen { border-top: 1px solid var(--lijn); }
+.gekozen summary { padding: 0 1rem; font-weight: 600; }
+.gekozen .kiesblok { margin: 0; padding-top: 0; }
+.gekozen .kiesblok h2 { display: none; }
+
+.regels li { display: flex; justify-content: space-between; gap: 1rem; padding: .4rem 0; }
+.regels small { display: inline; }
+.let { display: flex; gap: .5rem; margin-top: 1rem; font-size: .9375rem; }
+.let .teken { color: var(--let); }
+.inhoud > .let:not(.bron) { margin: 0 0 1rem; }
+.inhoud > * ~ .let:has(+ .bron) { margin: 1rem 0 0; }
+.bron { margin-top: 1rem; font-size: .875rem; color: var(--zacht); }
+
+.winkelkeuze { display: block; font-weight: 600; }
+.winkelkeuze select { display: block; width: 100%; min-height: 3rem; margin-top: .35rem; padding: 0 .75rem; border: 1px solid var(--rand); border-radius: var(--rond); background: var(--vlak); }
+.voortgang { margin: 1rem 0; font-weight: 600; }
+progress { display: block; width: 100%; height: .625rem; margin-bottom: .4rem; appearance: none; border: 0; border-radius: 99px; overflow: hidden; background: var(--lijn); }
+progress::-webkit-progress-bar { background: var(--lijn); }
+progress::-webkit-progress-value { background: var(--goed); transition: width .25s cubic-bezier(.16, 1, .3, 1); }
+progress::-moz-progress-bar { background: var(--goed); }
+.afvinken li { padding: 0; }
+.afvinken label { display: flex; align-items: center; gap: 1rem; flex: 1; min-height: 4rem; padding: .5rem 1rem; cursor: pointer; }
+.afvinken input { width: 1.75rem; height: 1.75rem; }
+.afvinken li:has(:checked) strong { text-decoration: line-through; color: var(--zacht); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
