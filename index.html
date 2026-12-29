@@ -2,35 +2,33 @@
 <html lang="nl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
   <title>Mijn boodschappen</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main>
+  <header>
     <h1>Mijn boodschappen</h1>
-    <p class="waarschuwing">Prijzen uit Checkjebon, zonder aanbiedingen. Ze kunnen verouderd zijn of afwijken van je winkel.</p>
-    <p id="status"></p>
-
-    <section id="tab-lijst">
+    <nav id="route" aria-label="Stappen"></nav>
+  </header>
+  <main tabindex="-1">
+    <div id="status" role="status"></div>
+    <section id="scherm-lijst">
       <form id="formulier">
         <input id="naam" autocomplete="off" required placeholder="Wat heb je nodig?" aria-label="Product">
-        <button aria-label="Toevoegen">+</button>
+        <button aria-label="Toevoegen"></button>
       </form>
       <div id="suggesties"></div>
       <div id="eerder"></div>
-      <label class="vinkje"><input type="checkbox" id="huismerk"> Alleen huismerken</label>
-      <p id="leeg">Je lijst is leeg. Voeg hierboven je eerste product toe.</p>
-      <ul id="lijst"></ul>
+      <p id="leeg" class="leeg">Je lijst is leeg. Typ hierboven wat je nodig hebt, daarna zoeken we de prijzen erbij.</p>
+      <ul id="lijst" class="rijen"></ul>
     </section>
-    <section id="overzicht" hidden></section>
-    <section id="winkel" hidden></section>
+    <section id="scherm-kiezen" hidden></section>
+    <section id="scherm-vergelijk" hidden></section>
+    <section id="scherm-winkelen" hidden></section>
   </main>
-  <nav>
-    <button data-tab="tab-lijst" class="actief">Lijst</button>
-    <button data-tab="overzicht">Vergelijking</button>
-    <button data-tab="winkel">Winkelen</button>
-  </nav>
+  <footer id="onder"></footer>
   <script src="voorbeelddata.js"></script>
   <script src="overzicht.js"></script>
   <script src="kiezer.js"></script>

@@ -14,8 +14,8 @@ try {
 
 // Producten waarvoor je al eens iets koos, de vaakst toegevoegde eerst
 function eerdereProducten() {
-  return Object.keys(keuzes)
-    .filter(naam => WINKELS.some(w => keuzes[naam][w]))
+  return Object.keys({ ...keuzes, ...huismerkKeuzes })
+    .filter(naam => WINKELS.some(w => keuzes[naam]?.[w] || huismerkKeuzes[naam]?.[w]))
     .sort((a, b) => (geschiedenis[b] || 0) - (geschiedenis[a] || 0));
 }
 
@@ -24,17 +24,15 @@ function voegToe(tekst) {
   if (!naam) return;
   invoerVeld.value = "";
   suggestieVak.innerHTML = "";
-  let product = lijst.find(p => p.naam.toLowerCase() === naam.toLowerCase());
+  const product = lijst.find(p => p.naam.toLowerCase() === naam.toLowerCase());
   if (product) product.aantal = Number(product.aantal) + 1;
-  else lijst.push(product = { naam: naam, aantal: 1 });
+  else lijst.push({ naam: naam, aantal: 1 });
   geschiedenis[naam.toLowerCase()] = (geschiedenis[naam.toLowerCase()] || 0) + 1;
   try {
     localStorage.setItem("geschiedenis", JSON.stringify(geschiedenis));
   } catch (fout) { /* niet erg */ }
   bewaren();
   tonen();
-  // Nog nergens iets gekozen? Dan meteen het voorstel tonen
-  if (!bezigMetLaden && !WINKELS.some(w => gekozenProduct(product, w))) openKiezer(product);
 }
 
 function toonEerder() {
