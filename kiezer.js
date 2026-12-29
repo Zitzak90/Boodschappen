@@ -29,25 +29,14 @@ function kaal(tekst) {
   return tekst.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
-// De regels in een opengeklapt product: wat heb je per winkel gekozen?
-function maakKeuzes(product) {
-  const blok = maak("div", "gekozen");
-  WINKELS.forEach(function (winkel) {
-    const k = gekozenProduct(product, winkel);
-    const regel = maak("p", "");
-    regel.append(maak("strong", "", winkel + ": "), k ? k.naam + ", " + euro(k.centen / 100 / product.aantal) : "nog niet gekozen");
-    if (k) regel.append(maak("small", "", (k.eenheid ? euro(k.stukprijs) + " per " + k.eenheid + ". " : "") + bronTekst(winkel)));
-    blok.append(regel);
-  });
-  blok.append(maakKnop("Kies producten", () => openKiezer(product)));
-  return blok;
+function rijVan(winkel, naam) {
+  const rij = vindRij(winkel, naam);
+  return rij && magMee(rij) ? rij : undefined;
 }
-
-const rijVan = (winkel, naam) => VOORBEELDPRODUCTEN.find(r => r[0] === winkel && r[1] === naam && magMee(r));
 
 function treffers(winkel, tekst) {
   const woorden = kaal(tekst).split(/\s+/).filter(Boolean);
-  return VOORBEELDPRODUCTEN.filter(r => r[0] === winkel && magMee(r) &&
+  return VOORBEELDPRODUCTEN.filter(r => r[0] === winkel && vindRij(winkel, r[1]) === r && magMee(r) &&
     woorden.every(w => (r.kaal ??= kaal(r[1])).includes(w)));
 }
 
@@ -60,7 +49,14 @@ function score(rij, tekst) {
 const zoekTekst = product => (product.naam + " " + (product.merk || "")).trim();
 
 // Het waarschijnlijkste product: juiste categorie, losse woorden, huismerk, korte naam
+const voorstellen = new Map(); // zoeken door alle producten is traag, dus onthouden we het antwoord
 function voorstel(winkel, product) {
+  const sleutel = [winkel, alleenHuismerk, zoekTekst(product)].join("\n");
+  if (!voorstellen.has(sleutel)) voorstellen.set(sleutel, zoekVoorstel(winkel, product));
+  return voorstellen.get(sleutel);
+}
+
+function zoekVoorstel(winkel, product) {
   const wens = bepaalCategorie(product.naam);
   let beste, hoogste = -1;
   treffers(winkel, zoekTekst(product)).forEach(function (r) {
@@ -80,17 +76,99 @@ function prijsInfo([, , prijs, hoeveelheid, eenheid]) {
 }
 
 // concept: naam = product, null = niet meenemen, "" = niets gevonden
-function openKiezer(product) {
-  const term = product.naam.toLowerCase();
+function maakConcept(product) {
   const concept = {};
-  WINKELS.forEach(function (winkel) {
-    const bewaard = keuzes[term]?.[winkel];
+  deelnemers().forEach(function (winkel) {
+    const bewaard = keuzeVan(product, winkel);
     concept[winkel] = bewaard === null ? null
       : ((bewaard && rijVan(winkel, bewaard)) || voorstel(winkel, product))?.[1] ?? "";
   });
-  huidig = { product, term, concept, winkel: null };
+  return concept;
+}
+
+function bewaarConcept(product, concept) {
+  const term = product.naam.toLowerCase();
+  const doel = alleenHuismerk ? huismerkKeuzes : keuzes; // zo blijven je A-merken bewaard
+  const nieuw = { ...doel[term] };
+  Object.keys(concept).forEach(w => { if (concept[w] !== "") nieuw[w] = concept[w]; });
+  doel[term] = nieuw;
+  try {
+    localStorage.setItem(alleenHuismerk ? "huismerkKeuzes" : KEUZE_SLEUTEL, JSON.stringify(doel));
+  } catch (fout) {
+    alert("Bewaren is niet gelukt.");
+  }
+}
+
+function openKiezer(product) {
+  huidig = { product, term: product.naam.toLowerCase(), concept: maakConcept(product), winkel: null };
   bouwScherm();
   scherm.showModal();
+}
+
+// Stap 2: eerst wat nog open staat, daaronder wat al gekozen is
+function toonKiezen() {
+  const vak = document.getElementById("scherm-kiezen");
+  vak.innerHTML = "";
+  if (prijsStaat !== "klaar") return;
+  if (!lijst.length) return vak.append(maak("p", "leeg", "Zet eerst producten op je lijst."), hoofdknop("Naar je lijst", () => ga("lijst")));
+  vak.append(maakFilter());
+  // Ook als een winkel erbij kwam en daar nog een voorstel voor is
+  const teDoen = p => isOpen(p) || (isGekozen(p) && deelnemers().some(w => keuzeVan(p, w) === undefined && voorstel(w, p)));
+  const open = lijst.filter(teDoen), klaar = lijst.filter(p => !open.includes(p));
+
+  if (!open.length) {
+    const regel = maak("p", "uitleg gelukt");
+    regel.append(teken("klaar"), "Alles is gekozen. Je kunt vergelijken.");
+    vak.append(regel);
+  } else vak.append(maak("p", "uitleg", "Kloppen deze artikelen? Pas aan wat niet klopt."));
+
+  open.forEach(function (product) {
+    const concept = maakConcept(product);
+    const blok = maak("section", "kiesblok");
+    blok.append(maak("h2", "", product.naam));
+    deelnemers().forEach(function (winkel) {
+      const rij = concept[winkel] && rijVan(winkel, concept[winkel]);
+      const regel = maak("div", "keuze" + (rij ? "" : " niet"));
+      const tekst = maak("span", "");
+      tekst.append(maak("strong", "", winkel), maak("small", "", rij ? rij[1] : concept[winkel] === null ? "Niet meenemen" : "Niets gevonden"));
+      regel.append(tekst);
+      if (rij) regel.append(maak("b", "", euro(rij[2])));
+      blok.append(regel);
+    });
+    const knoppen = maak("div", "knoppen");
+    const iets = Object.values(concept).some(Boolean);
+    const aanpassen = maakKnop(iets ? "Aanpassen" : "Zelf zoeken", () => openKiezer(product));
+    aanpassen.className = "zijknop";
+    aanpassen.dataset.sleutel = "aanpassen-" + product.naam;
+    knoppen.append(aanpassen);
+    if (iets) {
+      const akkoord = maakKnop("Dit klopt", function () { bewaarConcept(product, concept); tonen(); });
+      akkoord.className = "hoofdknop";
+      akkoord.dataset.sleutel = "akkoord"; // na akkoord springt de focus naar het volgende product
+      akkoord.setAttribute("aria-label", "Dit klopt voor " + product.naam);
+      knoppen.append(akkoord);
+    }
+    blok.append(knoppen);
+    vak.append(blok);
+  });
+
+  if (klaar.length) {
+    const rijen = maak("ul", "rijen");
+    klaar.forEach(function (product) {
+      const knop = maakKnop("", () => openKiezer(product));
+      knop.className = "gekozen";
+      knop.dataset.sleutel = "gekozen-" + product.naam;
+      const tekst = maak("span", "");
+      tekst.append(maak("strong", "", product.naam),
+        maak("small", "", deelnemers().filter(w => gekozenProduct(product, w)).map(kort).join(", ") || "Nergens meenemen"));
+      knop.append(tekst, teken("verder"));
+      const regel = maak("li", "");
+      regel.append(knop);
+      rijen.append(regel);
+    });
+    vak.append(maak("h2", "tussenkop", "Al gekozen"), rijen);
+  }
+  vak.append(maak("p", "bron", bronTekst()));
 }
 
 function bouwScherm() {
@@ -99,13 +177,13 @@ function bouwScherm() {
   const kop = maak("div", "kop");
   kop.append(maak("h2", "", huidig.product.naam), maakKnop("Sluiten", () => scherm.close()));
   scherm.append(kop, maak("p", "", "Controleer de voorstellen. Ze tellen pas mee na Akkoord."),
-    maak("small", "", WINKELS.map(bronTekst).find(t => t.startsWith("Checkjebon")) || ""));
+    maak("small", "", bronTekst()));
 
-  WINKELS.forEach(function (winkel) {
+  deelnemers().forEach(function (winkel) {
     const rij = rijVan(winkel, huidig.concept[winkel]);
-    const nieuw = rij && keuzes[huidig.term]?.[winkel] !== rij[1];
+    const nieuw = rij && keuzeVan(huidig.product, winkel) !== rij[1];
     const blok = maak("div", "voorstel" + (nieuw ? " nieuw" : ""));
-    blok.append(maak("strong", "", winkel + (nieuw ? " · voorstel" : rij ? " · ✓ gekozen" : "")),
+    blok.append(maak("strong", "", winkel + (nieuw ? " · voorstel" : rij ? " · gekozen" : "")),
       maak("div", "", rij ? rij[1] : "Geen product"));
     if (rij) blok.append(maak("small", "", prijsInfo(rij)));
     const knoppen = maak("div", "knoppen");
@@ -123,14 +201,7 @@ function bouwScherm() {
   });
 
   const akkoord = maakKnop("Akkoord", function () {
-    const nieuw = { ...keuzes[huidig.term] };
-    WINKELS.forEach(w => { if (huidig.concept[w] !== "") nieuw[w] = huidig.concept[w]; });
-    keuzes[huidig.term] = nieuw;
-    try {
-      localStorage.setItem(KEUZE_SLEUTEL, JSON.stringify(keuzes));
-    } catch (fout) {
-      alert("Bewaren is niet gelukt.");
-    }
+    bewaarConcept(huidig.product, huidig.concept);
     scherm.close();
   });
   akkoord.className = "akkoord";
@@ -188,14 +259,14 @@ function bouwZoekscherm() {
     });
     const alle = actief === "Alles" ? gevonden : gevonden.filter(r => r.categorie === actief);
     resultaten.innerHTML = "";
-    resultaten.append(maak("small", "", alle.length + " producten. " + bronTekst(huidig.winkel)));
+    resultaten.append(maak("small", "", meervoud(alle.length, "product", "producten")));
     alle.slice(0, huidig.aantal).forEach(function (rij) {
       const kaart = maakKnop("", function () {
         huidig.concept[huidig.winkel] = rij[1];
         huidig.winkel = null;
         bouwScherm();
       });
-      kaart.className = "kaart" + (rij[1] === huidig.concept[huidig.winkel] ? " actief" : "");
+      kaart.className = "kaartknop" + (rij[1] === huidig.concept[huidig.winkel] ? " actief" : "");
       kaart.append(maak("span", "", rij[1]), maak("small", "", prijsInfo(rij)));
       resultaten.append(kaart);
     });

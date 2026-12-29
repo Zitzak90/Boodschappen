@@ -3,40 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mijn boodschappen</title>
-  <link rel="stylesheet" href="style.css">
+  <title>Prototypes, Mijn boodschappen</title>
+  <style>
+    body { margin: 0; padding: 1.5rem; font: 1rem/1.5 system-ui, sans-serif; background: #fff; color: #17191c; }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .drie { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 2rem; margin-top: 1.5rem; }
+    h2 { margin: 0; font-size: 1.125rem; }
+    p { margin: 0 0 .75rem; max-width: 60ch; }
+    section { max-width: 24.5rem; }
+    iframe { display: block; width: 100%; height: 844px; border: 1px solid #858b95; border-radius: 12px; }
+    a { color: #0a5fd6; }
+  </style>
 </head>
 <body>
-  <main>
-    <h1>Mijn boodschappen</h1>
-    <p class="waarschuwing">Prijzen uit Checkjebon, zonder aanbiedingen. Ze kunnen verouderd zijn of afwijken van je winkel.</p>
-    <p id="status"></p>
-
-    <section id="tab-lijst">
-      <form id="formulier">
-        <input id="naam" autocomplete="off" required placeholder="Wat heb je nodig?" aria-label="Product">
-        <button aria-label="Toevoegen">+</button>
-      </form>
-      <div id="suggesties"></div>
-      <div id="eerder"></div>
-      <label class="vinkje"><input type="checkbox" id="huismerk"> Alleen huismerken</label>
-      <p id="leeg">Je lijst is leeg. Voeg hierboven je eerste product toe.</p>
-      <ul id="lijst"></ul>
-    </section>
-    <section id="overzicht" hidden></section>
-    <section id="winkel" hidden></section>
-  </main>
-  <nav>
-    <button data-tab="tab-lijst" class="actief">Lijst</button>
-    <button data-tab="overzicht">Vergelijking</button>
-    <button data-tab="winkel">Winkelen</button>
-  </nav>
-  <script src="voorbeelddata.js"></script>
-  <script src="overzicht.js"></script>
-  <script src="kiezer.js"></script>
-  <script src="invoer.js"></script>
-  <script src="app.js"></script>
-  <script src="winkel.js"></script>
-  <script src="prijzen.js"></script>
+  <h1>Drie prototypes voor Mijn boodschappen</h1>
+  <p>Alles is aanklikbaar. De prijzen zijn verzonnen en er wordt niets bewaard. <a href="b-varianten.html">Bekijk de varianten op B</a>.</p>
+  <div class="drie">
+    <section><h2><a href="a-zaadzakje.html">A. Zaadzakje</a></h2><p>Eerst het antwoord, met per winkel een strook die laat zien wat er mist.</p><iframe src="a-zaadzakje.html?stap=vergelijk" title="Prototype A"></iframe></section>
+    <section><h2><a href="b-schaplabel.html">B. Schaplabel</a></h2><p>Vier genummerde stappen, en alle prijzen naast elkaar in een tabel.</p><iframe src="b-schaplabel.html?stap=vergelijk" title="Prototype B"></iframe></section>
+    <section><h2><a href="c-vertrouwd.html">C. Vertrouwd</a></h2><p>Zoals een gewone telefoonapp: drie tabbladen en een rustige ranglijst.</p><iframe src="c-vertrouwd.html?stap=vergelijk" title="Prototype C"></iframe></section>
+  </div>
 </body>
 </html>
